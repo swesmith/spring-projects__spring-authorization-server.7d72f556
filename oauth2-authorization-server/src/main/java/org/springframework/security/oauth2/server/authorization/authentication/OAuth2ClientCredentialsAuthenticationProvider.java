@@ -88,90 +88,90 @@ public final class OAuth2ClientCredentialsAuthenticationProvider implements Auth
 		this.tokenGenerator = tokenGenerator;
 	}
 
-	@Override
-	public Authentication authenticate(Authentication authentication) throws AuthenticationException {
-		OAuth2ClientCredentialsAuthenticationToken clientCredentialsAuthentication = (OAuth2ClientCredentialsAuthenticationToken) authentication;
+ @Override
+ public Authentication authenticate(Authentication authentication) throws AuthenticationException {
+ 	OAuth2ClientCredentialsAuthenticationToken clientCredentialsAuthentication = (OAuth2ClientCredentialsAuthenticationToken) authentication;
 
-		OAuth2ClientAuthenticationToken clientPrincipal = OAuth2AuthenticationProviderUtils
-			.getAuthenticatedClientElseThrowInvalidClient(clientCredentialsAuthentication);
-		RegisteredClient registeredClient = clientPrincipal.getRegisteredClient();
+ 	OAuth2ClientAuthenticationToken clientPrincipal = OAuth2AuthenticationProviderUtils
+ 		.getAuthenticatedClientElseThrowInvalidClient(clientCredentialsAuthentication);
+ 	RegisteredClient registeredClient = clientPrincipal.getRegisteredClient();
 
-		if (this.logger.isTraceEnabled()) {
-			this.logger.trace("Retrieved registered client");
-		}
+ 	if (this.logger.isTraceEnabled()) {
+ 		this.logger.trace("Retrieved registered client");
+ 	}
 
-		if (!registeredClient.getAuthorizationGrantTypes().contains(AuthorizationGrantType.CLIENT_CREDENTIALS)) {
-			if (this.logger.isDebugEnabled()) {
-				this.logger.debug(LogMessage.format(
-						"Invalid request: requested grant_type is not allowed" + " for registered client '%s'",
-						registeredClient.getId()));
-			}
-			throw new OAuth2AuthenticationException(OAuth2ErrorCodes.UNAUTHORIZED_CLIENT);
-		}
+ 	if (!registeredClient.getAuthorizationGrantTypes().contains(AuthorizationGrantType.CLIENT_CREDENTIALS)) {
+ 		if (this.logger.isDebugEnabled()) {
+ 			this.logger.debug(LogMessage.format(
+ 					"Invalid request: requested grant_type is not allowed" + " for registered client '%s'",
+ 					registeredClient.getId()));
+ 		}
+ 		throw new OAuth2AuthenticationException(OAuth2ErrorCodes.UNAUTHORIZED_CLIENT);
+ 	}
 
-		OAuth2ClientCredentialsAuthenticationContext authenticationContext = OAuth2ClientCredentialsAuthenticationContext
-			.with(clientCredentialsAuthentication)
-			.registeredClient(registeredClient)
-			.build();
-		this.authenticationValidator.accept(authenticationContext);
+ 	OAuth2ClientCredentialsAuthenticationContext authenticationContext = OAuth2ClientCredentialsAuthenticationContext
+ 		.with(clientCredentialsAuthentication)
+ 		.registeredClient(registeredClient)
+ 		.build();
+ 	this.authenticationValidator.accept(authenticationContext);
 
-		Set<String> authorizedScopes = new LinkedHashSet<>(clientCredentialsAuthentication.getScopes());
+ 	Set<String> authorizedScopes = new LinkedHashSet<>(clientCredentialsAuthentication.getScopes());
 
-		// Verify the DPoP Proof (if available)
-		Jwt dPoPProof = DPoPProofVerifier.verifyIfAvailable(clientCredentialsAuthentication);
+ 	// Verify the DPoP Proof (if available)
+ 	Jwt dPoPProof = DPoPProofVerifier.verifyIfAvailable(clientCredentialsAuthentication);
 
-		if (this.logger.isTraceEnabled()) {
-			this.logger.trace("Validated token request parameters");
-		}
+ 	if (this.logger.isTraceEnabled()) {
+ 		this.logger.trace("Validated token request parameters");
+ 	}
 
-		// @formatter:off
-		DefaultOAuth2TokenContext.Builder tokenContextBuilder = DefaultOAuth2TokenContext.builder()
-				.registeredClient(registeredClient)
-				.principal(clientPrincipal)
-				.authorizationServerContext(AuthorizationServerContextHolder.getContext())
-				.authorizedScopes(authorizedScopes)
-				.tokenType(OAuth2TokenType.ACCESS_TOKEN)
-				.authorizationGrantType(AuthorizationGrantType.CLIENT_CREDENTIALS)
-				.authorizationGrant(clientCredentialsAuthentication);
-		// @formatter:on
-		if (dPoPProof != null) {
-			tokenContextBuilder.put(OAuth2TokenContext.DPOP_PROOF_KEY, dPoPProof);
-		}
-		OAuth2TokenContext tokenContext = tokenContextBuilder.build();
+ 	// @formatter:off
+ 	DefaultOAuth2TokenContext.Builder tokenContextBuilder = DefaultOAuth2TokenContext.builder()
+ 			.registeredClient(registeredClient)
+ 			.principal(clientPrincipal)
+ 			.authorizationServerContext(AuthorizationServerContextHolder.getContext())
+ 			.authorizedScopes(authorizedScopes)
+ 			.tokenType(OAuth2TokenType.ACCESS_TOKEN)
+ 			.authorizationGrantType(AuthorizationGrantType.CLIENT_CREDENTIALS)
+ 			.authorizationGrant(clientCredentialsAuthentication);
+ 	// @formatter:on
+	
+ 		tokenContextBuilder.put(OAuth2TokenContext.DPOP_PROOF_KEY, dPoPProof);
+	
+ 	OAuth2TokenContext tokenContext = tokenContextBuilder.build();
 
-		OAuth2Token generatedAccessToken = this.tokenGenerator.generate(tokenContext);
-		if (generatedAccessToken == null) {
-			OAuth2Error error = new OAuth2Error(OAuth2ErrorCodes.SERVER_ERROR,
-					"The token generator failed to generate the access token.", ERROR_URI);
-			throw new OAuth2AuthenticationException(error);
-		}
+ 	OAuth2Token generatedAccessToken = this.tokenGenerator.generate(tokenContext);
+ 	if (generatedAccessToken == null) {
+ 		OAuth2Error error = new OAuth2Error(OAuth2ErrorCodes.SERVER_ERROR,
+ 				"The token generator failed to generate the access token.", ERROR_URI);
+ 		throw new OAuth2AuthenticationException(error);
+ 	}
 
-		if (this.logger.isTraceEnabled()) {
-			this.logger.trace("Generated access token");
-		}
+ 	if (this.logger.isTraceEnabled()) {
+ 		this.logger.trace("Generated access token");
+ 	}
 
-		// @formatter:off
-		OAuth2Authorization.Builder authorizationBuilder = OAuth2Authorization.withRegisteredClient(registeredClient)
-				.principalName(clientPrincipal.getName())
-				.authorizationGrantType(AuthorizationGrantType.CLIENT_CREDENTIALS)
-				.authorizedScopes(authorizedScopes);
-		// @formatter:on
+ 	// @formatter:off
+ 	OAuth2Authorization.Builder authorizationBuilder = OAuth2Authorization.withRegisteredClient(registeredClient)
+ 			.principalName(clientPrincipal.getName())
+ 			.authorizationGrantType(AuthorizationGrantType.CLIENT_CREDENTIALS)
+ 			.authorizedScopes(authorizedScopes);
+ 	// @formatter:on
 
-		OAuth2AccessToken accessToken = OAuth2AuthenticationProviderUtils.accessToken(authorizationBuilder,
-				generatedAccessToken, tokenContext);
+ 	OAuth2AccessToken accessToken = OAuth2AuthenticationProviderUtils.accessToken(authorizationBuilder,
+ 			generatedAccessToken, tokenContext);
 
-		OAuth2Authorization authorization = authorizationBuilder.build();
+ 	OAuth2Authorization authorization = authorizationBuilder.build();
 
-		this.authorizationService.save(authorization);
+ 	this.authorizationService.save(authorization);
 
-		if (this.logger.isTraceEnabled()) {
-			this.logger.trace("Saved authorization");
-			// This log is kept separate for consistency with other providers
-			this.logger.trace("Authenticated token request");
-		}
+ 	if (this.logger.isTraceEnabled()) {
+ 		this.logger.trace("Saved authorization");
+ 		// This log is kept separate for consistency with other providers
+ 		this.logger.trace("Authenticated token request");
+ 	}
 
-		return new OAuth2AccessTokenAuthenticationToken(registeredClient, clientPrincipal, accessToken);
-	}
+ 	return new OAuth2AccessTokenAuthenticationToken(registeredClient, clientPrincipal, accessToken);
+ }
 
 	@Override
 	public boolean supports(Class<?> authentication) {
