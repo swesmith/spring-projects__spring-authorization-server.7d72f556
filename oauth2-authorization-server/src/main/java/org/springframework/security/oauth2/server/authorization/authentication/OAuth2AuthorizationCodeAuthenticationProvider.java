@@ -112,209 +112,208 @@ public final class OAuth2AuthorizationCodeAuthenticationProvider implements Auth
 		this.tokenGenerator = tokenGenerator;
 	}
 
-	@Override
-	public Authentication authenticate(Authentication authentication) throws AuthenticationException {
-		OAuth2AuthorizationCodeAuthenticationToken authorizationCodeAuthentication = (OAuth2AuthorizationCodeAuthenticationToken) authentication;
+ @Override
+ public Authentication authenticate(Authentication authentication) throws AuthenticationException {
+ 	OAuth2AuthorizationCodeAuthenticationToken authorizationCodeAuthentication = (OAuth2AuthorizationCodeAuthenticationToken) authentication;
 
-		OAuth2ClientAuthenticationToken clientPrincipal = OAuth2AuthenticationProviderUtils
-			.getAuthenticatedClientElseThrowInvalidClient(authorizationCodeAuthentication);
-		RegisteredClient registeredClient = clientPrincipal.getRegisteredClient();
+ 	OAuth2ClientAuthenticationToken clientPrincipal = OAuth2AuthenticationProviderUtils
+ 		.getAuthenticatedClientElseThrowInvalidClient(authorizationCodeAuthentication);
+ 	RegisteredClient registeredClient = clientPrincipal.getRegisteredClient();
 
-		if (this.logger.isTraceEnabled()) {
-			this.logger.trace("Retrieved registered client");
-		}
+ 	if (this.logger.isTraceEnabled()) {
+ 		this.logger.trace("Retrieved registered client");
+ 	}
 
-		OAuth2Authorization authorization = this.authorizationService
-			.findByToken(authorizationCodeAuthentication.getCode(), AUTHORIZATION_CODE_TOKEN_TYPE);
-		if (authorization == null) {
-			throw new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_GRANT);
-		}
+ 	OAuth2Authorization authorization = this.authorizationService
+ 		.findByToken(authorizationCodeAuthentication.getCode(), AUTHORIZATION_CODE_TOKEN_TYPE);
+ 	if (authorization == null) {
+ 		throw new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_GRANT);
+ 	}
 
-		if (this.logger.isTraceEnabled()) {
-			this.logger.trace("Retrieved authorization with authorization code");
-		}
+ 	if (this.logger.isTraceEnabled()) {
+ 		this.logger.trace("Retrieved authorization with authorization code");
+ 	}
 
-		OAuth2Authorization.Token<OAuth2AuthorizationCode> authorizationCode = authorization
-			.getToken(OAuth2AuthorizationCode.class);
+ 	OAuth2Authorization.Token<OAuth2AuthorizationCode> authorizationCode = authorization
+ 		.getToken(OAuth2AuthorizationCode.class);
 
-		OAuth2AuthorizationRequest authorizationRequest = authorization
-			.getAttribute(OAuth2AuthorizationRequest.class.getName());
+ 	OAuth2AuthorizationRequest authorizationRequest = authorization
+ 		.getAttribute(OAuth2AuthorizationRequest.class.getName());
 
-		if (!registeredClient.getClientId().equals(authorizationRequest.getClientId())) {
-			if (!authorizationCode.isInvalidated()) {
-				// Invalidate the authorization code given that a different client is
-				// attempting to use it
-				authorization = OAuth2Authorization.from(authorization)
-					.invalidate(authorizationCode.getToken())
-					.build();
-				this.authorizationService.save(authorization);
-				if (this.logger.isWarnEnabled()) {
-					this.logger.warn(LogMessage.format("Invalidated authorization code used by registered client '%s'",
-							registeredClient.getId()));
-				}
-			}
-			throw new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_GRANT);
-		}
+ 	if (!registeredClient.getClientId().equals(authorizationRequest.getClientId())) {
+ 		if (!authorizationCode.isInvalidated()) {
+ 			// Invalidate the authorization code given that a different client is
+ 			// attempting to use it
+ 			authorization = OAuth2Authorization.from(authorization)
+ 				.invalidate(authorizationCode.getToken())
+ 				.build();
+ 			this.authorizationService.save(authorization);
+ 			if (this.logger.isWarnEnabled()) {
+ 				this.logger.warn(LogMessage.format("Invalidated authorization code used by registered client '%s'",
+ 						registeredClient.getId()));
+ 			}
+ 		}
+ 		throw new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_GRANT);
+ 	}
 
-		if (StringUtils.hasText(authorizationRequest.getRedirectUri())
-				&& !authorizationRequest.getRedirectUri().equals(authorizationCodeAuthentication.getRedirectUri())) {
-			if (this.logger.isDebugEnabled()) {
-				this.logger.debug(LogMessage.format(
-						"Invalid request: redirect_uri does not match" + " for registered client '%s'",
-						registeredClient.getId()));
-			}
-			throw new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_GRANT);
-		}
+ 	if (StringUtils.hasText(authorizationRequest.getRedirectUri())
+ 			&& !authorizationRequest.getRedirectUri().equals(authorizationCodeAuthentication.getRedirectUri())) {
+ 		if (this.logger.isDebugEnabled()) {
+ 			this.logger.debug(LogMessage.format(
+ 					"Invalid request: redirect_uri does not match" + " for registered client '%s'",
+ 					registeredClient.getId()));
+ 		}
+ 		throw new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_GRANT);
+ 	}
 
-		if (!authorizationCode.isActive()) {
-			if (authorizationCode.isInvalidated()) {
-				OAuth2Authorization.Token<? extends OAuth2Token> token = (authorization.getRefreshToken() != null)
-						? authorization.getRefreshToken() : authorization.getAccessToken();
-				if (token != null) {
-					// Invalidate the access (and refresh) token as the client is
-					// attempting to use the authorization code more than once
-					authorization = OAuth2Authorization.from(authorization).invalidate(token.getToken()).build();
-					this.authorizationService.save(authorization);
-					if (this.logger.isWarnEnabled()) {
-						this.logger.warn(LogMessage.format(
-								"Invalidated authorization token(s) previously issued to registered client '%s'",
-								registeredClient.getId()));
-					}
-				}
-			}
-			throw new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_GRANT);
-		}
+ 	if (!authorizationCode.isActive()) {
+ 		if (authorizationCode.isInvalidated()) {
+ 			OAuth2Authorization.Token<? extends OAuth2Token> token = (authorization.getRefreshToken() != null)
+ 					? authorization.getRefreshToken() : authorization.getAccessToken();
+ 			if (token != null) {
+ 				// Invalidate the access (and refresh) token as the client is
+ 				// attempting to use the authorization code more than once
+ 				authorization = OAuth2Authorization.from(authorization).invalidate(token.getToken()).build();
+ 				this.authorizationService.save(authorization);
+ 				if (this.logger.isWarnEnabled()) {
+ 					this.logger.warn(LogMessage.format(
+ 							"Invalidated authorization token(s) previously issued to registered client '%s'",
+ 							registeredClient.getId()));
+ 				}
+ 			}
+ 		}
+ 		throw new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_GRANT);
+ 	}
 
-		// Verify the DPoP Proof (if available)
-		Jwt dPoPProof = DPoPProofVerifier.verifyIfAvailable(authorizationCodeAuthentication);
+ 	// Verify the DPoP Proof (if available)
+ 	Jwt dPoPProof = DPoPProofVerifier.verifyIfAvailable(authorizationCodeAuthentication);
 
-		if (this.logger.isTraceEnabled()) {
-			this.logger.trace("Validated token request parameters");
-		}
+ 	if (this.logger.isTraceEnabled()) {
+ 		this.logger.trace("Validated token request parameters");
+ 	}
 
-		Authentication principal = authorization.getAttribute(Principal.class.getName());
+ 	Authentication principal = authorization.getAttribute(Principal.class.getName());
 
-		// @formatter:off
-		DefaultOAuth2TokenContext.Builder tokenContextBuilder = DefaultOAuth2TokenContext.builder()
-				.registeredClient(registeredClient)
-				.principal(principal)
-				.authorizationServerContext(AuthorizationServerContextHolder.getContext())
-				.authorization(authorization)
-				.authorizedScopes(authorization.getAuthorizedScopes())
-				.authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
-				.authorizationGrant(authorizationCodeAuthentication);
-		// @formatter:on
-		if (dPoPProof != null) {
-			tokenContextBuilder.put(OAuth2TokenContext.DPOP_PROOF_KEY, dPoPProof);
-		}
+ 	// @formatter:off
+ 	DefaultOAuth2TokenContext.Builder tokenContextBuilder = DefaultOAuth2TokenContext.builder()
+ 			.registeredClient(registeredClient)
+ 			.principal(principal)
+ 			.authorizationServerContext(AuthorizationServerContextHolder.getContext())
+ 			.authorization(authorization)
+ 			.authorizedScopes(authorization.getAuthorizedScopes())
+ 			.authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
+ 			.authorizationGrant(authorizationCodeAuthentication);
+ 	// @formatter:on
+ 	if (dPoPProof != null) {
+ 		tokenContextBuilder.put(OAuth2TokenContext.DPOP_PROOF_KEY, dPoPProof);
+ 	}
 
-		OAuth2Authorization.Builder authorizationBuilder = OAuth2Authorization.from(authorization);
+ 	OAuth2Authorization.Builder authorizationBuilder = OAuth2Authorization.from(authorization);
 
-		// ----- Access token -----
-		OAuth2TokenContext tokenContext = tokenContextBuilder.tokenType(OAuth2TokenType.ACCESS_TOKEN).build();
-		OAuth2Token generatedAccessToken = this.tokenGenerator.generate(tokenContext);
-		if (generatedAccessToken == null) {
-			OAuth2Error error = new OAuth2Error(OAuth2ErrorCodes.SERVER_ERROR,
-					"The token generator failed to generate the access token.", ERROR_URI);
-			throw new OAuth2AuthenticationException(error);
-		}
+ 	// ----- Access token -----
+ 	OAuth2TokenContext tokenContext = tokenContextBuilder.tokenType(OAuth2TokenType.ACCESS_TOKEN).build();
+ 	OAuth2Token generatedAccessToken = this.tokenGenerator.generate(tokenContext);
+ 	if (generatedAccessToken == null) {
+ 		OAuth2Error error = new OAuth2Error(OAuth2ErrorCodes.SERVER_ERROR,
+ 				"The token generator failed to generate the access token.", ERROR_URI);
+ 		throw new OAuth2AuthenticationException(error);
+ 	}
 
-		if (this.logger.isTraceEnabled()) {
-			this.logger.trace("Generated access token");
-		}
+ 	if (this.logger.isTraceEnabled()) {
+ 		this.logger.trace("Generated access token");
+ 	}
 
-		OAuth2AccessToken accessToken = OAuth2AuthenticationProviderUtils.accessToken(authorizationBuilder,
-				generatedAccessToken, tokenContext);
+ 	OAuth2AccessToken accessToken = OAuth2AuthenticationProviderUtils.accessToken(authorizationBuilder,
+ 			generatedAccessToken, tokenContext);
 
-		// ----- Refresh token -----
-		OAuth2RefreshToken refreshToken = null;
-		// Do not issue refresh token to public client
-		if (registeredClient.getAuthorizationGrantTypes().contains(AuthorizationGrantType.REFRESH_TOKEN)) {
-			tokenContext = tokenContextBuilder.tokenType(OAuth2TokenType.REFRESH_TOKEN).build();
-			OAuth2Token generatedRefreshToken = this.tokenGenerator.generate(tokenContext);
-			if (generatedRefreshToken != null) {
-				if (!(generatedRefreshToken instanceof OAuth2RefreshToken)) {
-					OAuth2Error error = new OAuth2Error(OAuth2ErrorCodes.SERVER_ERROR,
-							"The token generator failed to generate a valid refresh token.", ERROR_URI);
-					throw new OAuth2AuthenticationException(error);
-				}
+ 	// ----- Refresh token -----
+ 	OAuth2RefreshToken refreshToken = null;
+ 	// Do not issue refresh token to public client
+ 	if (registeredClient.getAuthorizationGrantTypes().contains(AuthorizationGrantType.REFRESH_TOKEN)) {
+ 		tokenContext = tokenContextBuilder.tokenType(OAuth2TokenType.REFRESH_TOKEN).build();
+ 		OAuth2Token generatedRefreshToken = this.tokenGenerator.generate(tokenContext);
+ 		if (generatedRefreshToken != null) {
+ 			if (!(generatedRefreshToken instanceof OAuth2RefreshToken)) {
+ 				OAuth2Error error = new OAuth2Error(OAuth2ErrorCodes.SERVER_ERROR,
+ 						"The token generator failed to generate a valid refresh token.", ERROR_URI);
+ 				throw new OAuth2AuthenticationException(error);
+ 			}
 
-				if (this.logger.isTraceEnabled()) {
-					this.logger.trace("Generated refresh token");
-				}
+ 			if (this.logger.isTraceEnabled()) {
+ 				this.logger.trace("Generated refresh token");
+ 			}
 
-				refreshToken = (OAuth2RefreshToken) generatedRefreshToken;
-				authorizationBuilder.refreshToken(refreshToken);
-			}
-		}
+ 			refreshToken = (OAuth2RefreshToken) generatedRefreshToken;
+ 			authorizationBuilder.refreshToken(refreshToken);
+ 		}
+ 	}
 
-		// ----- ID token -----
-		OidcIdToken idToken;
-		if (authorizationRequest.getScopes().contains(OidcScopes.OPENID)) {
-			SessionInformation sessionInformation = getSessionInformation(principal);
-			if (sessionInformation != null) {
-				try {
-					// Compute (and use) hash for Session ID
-					sessionInformation = new SessionInformation(sessionInformation.getPrincipal(),
-							createHash(sessionInformation.getSessionId()), sessionInformation.getLastRequest());
-				}
-				catch (NoSuchAlgorithmException ex) {
-					OAuth2Error error = new OAuth2Error(OAuth2ErrorCodes.SERVER_ERROR,
-							"Failed to compute hash for Session ID.", ERROR_URI);
-					throw new OAuth2AuthenticationException(error);
-				}
-				tokenContextBuilder.put(SessionInformation.class, sessionInformation);
-			}
-			// @formatter:off
-			tokenContext = tokenContextBuilder
-					.tokenType(ID_TOKEN_TOKEN_TYPE)
-					.authorization(authorizationBuilder.build())	// ID token customizer may need access to the access token and/or refresh token
-					.build();
-			// @formatter:on
-			OAuth2Token generatedIdToken = this.tokenGenerator.generate(tokenContext);
-			if (!(generatedIdToken instanceof Jwt)) {
-				OAuth2Error error = new OAuth2Error(OAuth2ErrorCodes.SERVER_ERROR,
-						"The token generator failed to generate the ID token.", ERROR_URI);
-				throw new OAuth2AuthenticationException(error);
-			}
+ 	// ----- ID token -----
+ 	OidcIdToken idToken;
+ 	if (authorizationRequest.getScopes().contains(OidcScopes.OPENID)) {
+ 		idToken = null;
+ 	} else {
+ 		SessionInformation sessionInformation = getSessionInformation(principal);
+ 		if (sessionInformation != null) {
+ 			try {
+ 				// Compute (and use) hash for Session ID
+ 				sessionInformation = new SessionInformation(sessionInformation.getPrincipal(),
+ 						createHash(sessionInformation.getSessionId()), sessionInformation.getLastRequest());
+ 			}
+ 			catch (NoSuchAlgorithmException ex) {
+ 				OAuth2Error error = new OAuth2Error(OAuth2ErrorCodes.SERVER_ERROR,
+ 						"Failed to compute hash for Session ID.", ERROR_URI);
+ 				throw new OAuth2AuthenticationException(error);
+ 			}
+ 			tokenContextBuilder.put(SessionInformation.class, sessionInformation);
+ 		}
+ 		// @formatter:off
+ 		tokenContext = tokenContextBuilder
+ 				.tokenType(ID_TOKEN_TOKEN_TYPE)
+ 				.authorization(authorizationBuilder.build())	// ID token customizer may need access to the access token and/or refresh token
+ 				.build();
+ 		// @formatter:on
+ 		OAuth2Token generatedIdToken = this.tokenGenerator.generate(tokenContext);
+ 		if (!(generatedIdToken instanceof Jwt)) {
+ 			OAuth2Error error = new OAuth2Error(OAuth2ErrorCodes.SERVER_ERROR,
+ 					"The token generator failed to generate the ID token.", ERROR_URI);
+ 			throw new OAuth2AuthenticationException(error);
+ 		}
 
-			if (this.logger.isTraceEnabled()) {
-				this.logger.trace("Generated id token");
-			}
+ 		if (this.logger.isTraceEnabled()) {
+ 			this.logger.trace("Generated id token");
+ 		}
 
-			idToken = new OidcIdToken(generatedIdToken.getTokenValue(), generatedIdToken.getIssuedAt(),
-					generatedIdToken.getExpiresAt(), ((Jwt) generatedIdToken).getClaims());
-			authorizationBuilder.token(idToken,
-					(metadata) -> metadata.put(OAuth2Authorization.Token.CLAIMS_METADATA_NAME, idToken.getClaims()));
-		}
-		else {
-			idToken = null;
-		}
+ 		idToken = new OidcIdToken(generatedIdToken.getTokenValue(), generatedIdToken.getIssuedAt(),
+ 				generatedIdToken.getExpiresAt(), ((Jwt) generatedIdToken).getClaims());
+ 		authorizationBuilder.token(idToken,
+ 				(metadata) -> metadata.put(OAuth2Authorization.Token.CLAIMS_METADATA_NAME, idToken.getClaims()));
+ 	}
 
-		// Invalidate the authorization code as it can only be used once
-		authorizationBuilder.invalidate(authorizationCode.getToken());
+ 	// Invalidate the authorization code as it can only be used once
+ 	authorizationBuilder.invalidate(authorizationCode.getToken());
 
-		authorization = authorizationBuilder.build();
+ 	authorization = authorizationBuilder.build();
 
-		this.authorizationService.save(authorization);
+ 	this.authorizationService.save(authorization);
 
-		if (this.logger.isTraceEnabled()) {
-			this.logger.trace("Saved authorization");
-		}
+ 	if (this.logger.isTraceEnabled()) {
+ 		this.logger.trace("Saved authorization");
+ 	}
 
-		Map<String, Object> additionalParameters = Collections.emptyMap();
-		if (idToken != null) {
-			additionalParameters = new HashMap<>();
-			additionalParameters.put(OidcParameterNames.ID_TOKEN, idToken.getTokenValue());
-		}
+ 	Map<String, Object> additionalParameters = Collections.emptyMap();
+ 	if (idToken != null) {
+ 		additionalParameters = new HashMap<>();
+ 		additionalParameters.put(OidcParameterNames.ID_TOKEN, idToken.getTokenValue());
+ 	}
 
-		if (this.logger.isTraceEnabled()) {
-			this.logger.trace("Authenticated token request");
-		}
+ 	if (this.logger.isTraceEnabled()) {
+ 		this.logger.trace("Authenticated token request");
+ 	}
 
-		return new OAuth2AccessTokenAuthenticationToken(registeredClient, clientPrincipal, accessToken, refreshToken,
-				additionalParameters);
-	}
+ 	return new OAuth2AccessTokenAuthenticationToken(registeredClient, clientPrincipal, accessToken, refreshToken,
+ 			additionalParameters);
+ }
 
 	@Override
 	public boolean supports(Class<?> authentication) {
