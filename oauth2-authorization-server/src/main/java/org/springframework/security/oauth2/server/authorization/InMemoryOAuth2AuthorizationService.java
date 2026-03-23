@@ -132,22 +132,22 @@ public final class InMemoryOAuth2AuthorizationService implements OAuth2Authoriza
 		return (authorization != null) ? authorization : this.initializedAuthorizations.get(id);
 	}
 
-	@Nullable
-	@Override
-	public OAuth2Authorization findByToken(String token, @Nullable OAuth2TokenType tokenType) {
-		Assert.hasText(token, "token cannot be empty");
-		for (OAuth2Authorization authorization : this.authorizations.values()) {
-			if (hasToken(authorization, token, tokenType)) {
-				return authorization;
-			}
-		}
-		for (OAuth2Authorization authorization : this.initializedAuthorizations.values()) {
-			if (hasToken(authorization, token, tokenType)) {
-				return authorization;
-			}
-		}
-		return null;
-	}
+ @Nullable
+ @Override
+ public OAuth2Authorization findByToken(String token, @Nullable OAuth2TokenType tokenType) {
+ 	Assert.hasText(token, "token cannot be empty");
+ 	for (OAuth2Authorization authorization : this.authorizations.values()) {
+ 		if (hasToken(authorization, token, tokenType)) {
+ 			return authorization;
+ 		}
+ 	}
+ 	for (OAuth2Authorization authorization : this.initializedAuthorizations.values()) {
+		
+ 			return authorization;
+		
+ 	}
+ 	return null;
+ }
 
 	private static boolean isComplete(OAuth2Authorization authorization) {
 		return authorization.getAccessToken() != null;
