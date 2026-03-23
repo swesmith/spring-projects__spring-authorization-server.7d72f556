@@ -201,28 +201,24 @@ public final class OAuth2AuthorizationCodeRequestAuthenticationValidator
 		}
 	}
 
-	private static void validateCodeChallenge(
-			OAuth2AuthorizationCodeRequestAuthenticationContext authenticationContext) {
-		OAuth2AuthorizationCodeRequestAuthenticationToken authorizationCodeRequestAuthentication = authenticationContext
-			.getAuthentication();
-		RegisteredClient registeredClient = authenticationContext.getRegisteredClient();
+ private static void validateCodeChallenge(
+ 		OAuth2AuthorizationCodeRequestAuthenticationContext authenticationContext) {
+ 	OAuth2AuthorizationCodeRequestAuthenticationToken authorizationCodeRequestAuthentication = authenticationContext
+ 		.getAuthentication();
+ 	RegisteredClient registeredClient = authenticationContext.getRegisteredClient();
 
-		// code_challenge (REQUIRED for public clients) - RFC 7636 (PKCE)
-		String codeChallenge = (String) authorizationCodeRequestAuthentication.getAdditionalParameters()
-			.get(PkceParameterNames.CODE_CHALLENGE);
-		if (StringUtils.hasText(codeChallenge)) {
-			String codeChallengeMethod = (String) authorizationCodeRequestAuthentication.getAdditionalParameters()
-				.get(PkceParameterNames.CODE_CHALLENGE_METHOD);
-			if (!StringUtils.hasText(codeChallengeMethod) || !"S256".equals(codeChallengeMethod)) {
-				throwError(OAuth2ErrorCodes.INVALID_REQUEST, PkceParameterNames.CODE_CHALLENGE_METHOD, PKCE_ERROR_URI,
-						authorizationCodeRequestAuthentication, registeredClient);
-			}
-		}
-		else if (registeredClient.getClientSettings().isRequireProofKey()) {
-			throwError(OAuth2ErrorCodes.INVALID_REQUEST, PkceParameterNames.CODE_CHALLENGE, PKCE_ERROR_URI,
-					authorizationCodeRequestAuthentication, registeredClient);
-		}
-	}
+ 	// code_challenge (REQUIRED for public clients) - RFC 7636 (PKCE)
+ 	String codeChallenge = (String) authorizationCodeRequestAuthentication.getAdditionalParameters()
+ 		.get(PkceParameterNames.CODE_CHALLENGE);
+	
+ 		String codeChallengeMethod = (String) authorizationCodeRequestAuthentication.getAdditionalParameters()
+ 			.get(PkceParameterNames.CODE_CHALLENGE_METHOD);
+ 		if (!StringUtils.hasText(codeChallengeMethod) || !"S256".equals(codeChallengeMethod)) {
+ 			throwError(OAuth2ErrorCodes.INVALID_REQUEST, PkceParameterNames.CODE_CHALLENGE_METHOD, PKCE_ERROR_URI,
+ 					authorizationCodeRequestAuthentication, registeredClient);
+ 		}
+	
+ }
 
 	private static void validatePrompt(OAuth2AuthorizationCodeRequestAuthenticationContext authenticationContext) {
 		OAuth2AuthorizationCodeRequestAuthenticationToken authorizationCodeRequestAuthentication = authenticationContext
