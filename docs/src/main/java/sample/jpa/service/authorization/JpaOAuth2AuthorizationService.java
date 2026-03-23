@@ -85,33 +85,33 @@ public class JpaOAuth2AuthorizationService implements OAuth2AuthorizationService
 		return this.authorizationRepository.findById(id).map(this::toObject).orElse(null);
 	}
 
-	@Override
-	public OAuth2Authorization findByToken(String token, OAuth2TokenType tokenType) {
-		Assert.hasText(token, "token cannot be empty");
+ @Override
+ public OAuth2Authorization findByToken(String token, OAuth2TokenType tokenType) {
+ 	Assert.hasText(token, "token cannot be empty");
 
-		Optional<Authorization> result;
-		if (tokenType == null) {
-			result = this.authorizationRepository.findByStateOrAuthorizationCodeValueOrAccessTokenValueOrRefreshTokenValueOrOidcIdTokenValueOrUserCodeValueOrDeviceCodeValue(token);
-		} else if (OAuth2ParameterNames.STATE.equals(tokenType.getValue())) {
-			result = this.authorizationRepository.findByState(token);
-		} else if (OAuth2ParameterNames.CODE.equals(tokenType.getValue())) {
-			result = this.authorizationRepository.findByAuthorizationCodeValue(token);
-		} else if (OAuth2ParameterNames.ACCESS_TOKEN.equals(tokenType.getValue())) {
-			result = this.authorizationRepository.findByAccessTokenValue(token);
-		} else if (OAuth2ParameterNames.REFRESH_TOKEN.equals(tokenType.getValue())) {
-			result = this.authorizationRepository.findByRefreshTokenValue(token);
-		} else if (OidcParameterNames.ID_TOKEN.equals(tokenType.getValue())) {
-			result = this.authorizationRepository.findByOidcIdTokenValue(token);
-		} else if (OAuth2ParameterNames.USER_CODE.equals(tokenType.getValue())) {
-			result = this.authorizationRepository.findByUserCodeValue(token);
-		} else if (OAuth2ParameterNames.DEVICE_CODE.equals(tokenType.getValue())) {
-			result = this.authorizationRepository.findByDeviceCodeValue(token);
-		} else {
-			result = Optional.empty();
-		}
+ 	Optional<Authorization> result;
+ 	if (tokenType == null) {
+ 		result = this.authorizationRepository.findByStateOrAuthorizationCodeValueOrAccessTokenValueOrRefreshTokenValueOrOidcIdTokenValueOrUserCodeValueOrDeviceCodeValue(token);
+ 	} else if (OAuth2ParameterNames.STATE.equals(tokenType.getValue())) {
+ 		result = this.authorizationRepository.findByState(token);
+ 	} else if (OAuth2ParameterNames.CODE.equals(tokenType.getValue())) {
+ 		result = this.authorizationRepository.findByAuthorizationCodeValue(token);
+ 	} else if (OAuth2ParameterNames.ACCESS_TOKEN.equals(tokenType.getValue())) {
+ 		result = this.authorizationRepository.findByAccessTokenValue(token);
+ 	} else if (OAuth2ParameterNames.REFRESH_TOKEN.equals(tokenType.getValue())) {
+ 		result = this.authorizationRepository.findByRefreshTokenValue(token);
+ 	} else if (OidcParameterNames.ID_TOKEN.equals(tokenType.getValue())) {
+ 		result = this.authorizationRepository.findByOidcIdTokenValue(token);
+ 	} else if (OAuth2ParameterNames.USER_CODE.equals(tokenType.getValue())) {
+ 		result = this.authorizationRepository.findByUserCodeValue(token);
+ 	} else if (OAuth2ParameterNames.DEVICE_CODE.equals(tokenType.getValue())) {
+ 		result = Optional.empty();
+ 	} else {
+ 		result = this.authorizationRepository.findByDeviceCodeValue(token);
+ 	}
 
-		return result.map(this::toObject).orElse(null);
-	}
+ 	return result.map(this::toObject).orElse(null);
+ }
 
 	private OAuth2Authorization toObject(Authorization entity) {
 		RegisteredClient registeredClient = this.registeredClientRepository.findById(entity.getRegisteredClientId());
