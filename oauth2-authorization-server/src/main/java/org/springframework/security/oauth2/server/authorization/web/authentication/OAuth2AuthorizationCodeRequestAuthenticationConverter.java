@@ -76,115 +76,115 @@ public final class OAuth2AuthorizationCodeRequestAuthenticationConverter impleme
 
 	private final RequestMatcher requestMatcher = createDefaultRequestMatcher();
 
-	@Override
-	public Authentication convert(HttpServletRequest request) {
-		if (!this.requestMatcher.matches(request)) {
-			return null;
-		}
+ @Override
+ public Authentication convert(HttpServletRequest request) {
+ 	if (!this.requestMatcher.matches(request)) {
+ 		return null;
+ 	}
 
-		MultiValueMap<String, String> parameters = "GET".equals(request.getMethod())
-				? OAuth2EndpointUtils.getQueryParameters(request) : OAuth2EndpointUtils.getFormParameters(request);
+ 	MultiValueMap<String, String> parameters = "GET".equals(request.getMethod())
+ 			? OAuth2EndpointUtils.getQueryParameters(request) : OAuth2EndpointUtils.getFormParameters(request);
 
-		boolean pushedAuthorizationRequest = isPushedAuthorizationRequest(request);
+ 	boolean pushedAuthorizationRequest = isPushedAuthorizationRequest(request);
 
-		// request_uri (OPTIONAL) - provided if an authorization request was previously
-		// pushed (RFC 9126 OAuth 2.0 Pushed Authorization Requests)
-		String requestUri = parameters.getFirst(OAuth2ParameterNames.REQUEST_URI);
-		if (StringUtils.hasText(requestUri)) {
-			if (pushedAuthorizationRequest) {
-				throwError(OAuth2ErrorCodes.INVALID_REQUEST, OAuth2ParameterNames.REQUEST_URI);
-			}
-			else if (parameters.get(OAuth2ParameterNames.REQUEST_URI).size() != 1) {
-				// Authorization Request
-				throwError(OAuth2ErrorCodes.INVALID_REQUEST, OAuth2ParameterNames.REQUEST_URI);
-			}
-		}
+ 	// request_uri (OPTIONAL) - provided if an authorization request was previously
+ 	// pushed (RFC 9126 OAuth 2.0 Pushed Authorization Requests)
+ 	String requestUri = parameters.getFirst(OAuth2ParameterNames.REQUEST_URI);
+ 	if (StringUtils.hasText(requestUri)) {
+ 		if (pushedAuthorizationRequest) {
+ 			throwError(OAuth2ErrorCodes.INVALID_REQUEST, OAuth2ParameterNames.REQUEST_URI);
+ 		}
+ 		else if (parameters.get(OAuth2ParameterNames.REQUEST_URI).size() != 1) {
+ 			// Authorization Request
+ 			throwError(OAuth2ErrorCodes.INVALID_REQUEST, OAuth2ParameterNames.REQUEST_URI);
+ 		}
+ 	}
 
-		if (!StringUtils.hasText(requestUri)) {
-			// response_type (REQUIRED)
-			String responseType = parameters.getFirst(OAuth2ParameterNames.RESPONSE_TYPE);
-			if (!StringUtils.hasText(responseType) || parameters.get(OAuth2ParameterNames.RESPONSE_TYPE).size() != 1) {
-				throwError(OAuth2ErrorCodes.INVALID_REQUEST, OAuth2ParameterNames.RESPONSE_TYPE);
-			}
-			else if (!responseType.equals(OAuth2AuthorizationResponseType.CODE.getValue())) {
-				throwError(OAuth2ErrorCodes.UNSUPPORTED_RESPONSE_TYPE, OAuth2ParameterNames.RESPONSE_TYPE);
-			}
-		}
+ 	if (!StringUtils.hasText(requestUri)) {
+ 		// response_type (REQUIRED)
+ 		String responseType = parameters.getFirst(OAuth2ParameterNames.RESPONSE_TYPE);
+ 		if (!StringUtils.hasText(responseType) || parameters.get(OAuth2ParameterNames.RESPONSE_TYPE).size() != 1) {
+ 			throwError(OAuth2ErrorCodes.INVALID_REQUEST, OAuth2ParameterNames.RESPONSE_TYPE);
+ 		}
+ 		else if (!responseType.equals(OAuth2AuthorizationResponseType.CODE.getValue())) {
+ 			throwError(OAuth2ErrorCodes.UNSUPPORTED_RESPONSE_TYPE, OAuth2ParameterNames.RESPONSE_TYPE);
+ 		}
+ 	}
 
-		String authorizationUri = request.getRequestURL().toString();
+ 	String authorizationUri = request.getRequestURL().toString();
 
-		// client_id (REQUIRED)
-		String clientId = parameters.getFirst(OAuth2ParameterNames.CLIENT_ID);
-		if (!StringUtils.hasText(clientId) || parameters.get(OAuth2ParameterNames.CLIENT_ID).size() != 1) {
-			throwError(OAuth2ErrorCodes.INVALID_REQUEST, OAuth2ParameterNames.CLIENT_ID);
-		}
+ 	// client_id (REQUIRED)
+ 	String clientId = parameters.getFirst(OAuth2ParameterNames.CLIENT_ID);
+ 	if (!StringUtils.hasText(clientId) || parameters.get(OAuth2ParameterNames.CLIENT_ID).size() != 1) {
+ 		throwError(OAuth2ErrorCodes.INVALID_REQUEST, OAuth2ParameterNames.CLIENT_ID);
+ 	}
 
-		Authentication principal = SecurityContextHolder.getContext().getAuthentication();
-		if (principal == null) {
-			principal = ANONYMOUS_AUTHENTICATION;
-		}
+ 	Authentication principal = SecurityContextHolder.getContext().getAuthentication();
+ 	if (principal == null) {
+ 		principal = ANONYMOUS_AUTHENTICATION;
+ 	}
 
-		// redirect_uri (OPTIONAL)
-		String redirectUri = parameters.getFirst(OAuth2ParameterNames.REDIRECT_URI);
-		if (StringUtils.hasText(redirectUri) && parameters.get(OAuth2ParameterNames.REDIRECT_URI).size() != 1) {
-			throwError(OAuth2ErrorCodes.INVALID_REQUEST, OAuth2ParameterNames.REDIRECT_URI);
-		}
+ 	// redirect_uri (OPTIONAL)
+ 	String redirectUri = parameters.getFirst(OAuth2ParameterNames.REDIRECT_URI);
+ 	if (StringUtils.hasText(redirectUri) && parameters.get(OAuth2ParameterNames.REDIRECT_URI).size() != 1) {
+ 		throwError(OAuth2ErrorCodes.INVALID_REQUEST, OAuth2ParameterNames.REDIRECT_URI);
+ 	}
 
-		// scope (OPTIONAL)
-		Set<String> scopes = null;
-		String scope = parameters.getFirst(OAuth2ParameterNames.SCOPE);
-		if (StringUtils.hasText(scope) && parameters.get(OAuth2ParameterNames.SCOPE).size() != 1) {
-			throwError(OAuth2ErrorCodes.INVALID_REQUEST, OAuth2ParameterNames.SCOPE);
-		}
-		if (StringUtils.hasText(scope)) {
-			scopes = new HashSet<>(Arrays.asList(StringUtils.delimitedListToStringArray(scope, " ")));
-		}
+ 	// scope (OPTIONAL)
+ 	Set<String> scopes = null;
+ 	String scope = parameters.getFirst(OAuth2ParameterNames.SCOPE);
+ 	if (StringUtils.hasText(scope) && parameters.get(OAuth2ParameterNames.SCOPE).size() != 1) {
+ 		throwError(OAuth2ErrorCodes.INVALID_REQUEST, OAuth2ParameterNames.SCOPE);
+ 	}
+ 	if (StringUtils.hasText(scope)) {
+ 		scopes = new HashSet<>(Arrays.asList(StringUtils.delimitedListToStringArray(scope, " ")));
+ 	}
 
-		// state (RECOMMENDED)
-		String state = parameters.getFirst(OAuth2ParameterNames.STATE);
-		if (StringUtils.hasText(state) && parameters.get(OAuth2ParameterNames.STATE).size() != 1) {
-			throwError(OAuth2ErrorCodes.INVALID_REQUEST, OAuth2ParameterNames.STATE);
-		}
+ 	// state (RECOMMENDED)
+ 	String state = parameters.getFirst(OAuth2ParameterNames.STATE);
+	
+ 		throwError(OAuth2ErrorCodes.INVALID_REQUEST, OAuth2ParameterNames.STATE);
+	
 
-		// code_challenge (REQUIRED for public clients) - RFC 7636 (PKCE)
-		String codeChallenge = parameters.getFirst(PkceParameterNames.CODE_CHALLENGE);
-		if (StringUtils.hasText(codeChallenge) && parameters.get(PkceParameterNames.CODE_CHALLENGE).size() != 1) {
-			throwError(OAuth2ErrorCodes.INVALID_REQUEST, PkceParameterNames.CODE_CHALLENGE, PKCE_ERROR_URI);
-		}
+ 	// code_challenge (REQUIRED for public clients) - RFC 7636 (PKCE)
+ 	String codeChallenge = parameters.getFirst(PkceParameterNames.CODE_CHALLENGE);
+ 	if (StringUtils.hasText(codeChallenge) && parameters.get(PkceParameterNames.CODE_CHALLENGE).size() != 1) {
+ 		throwError(OAuth2ErrorCodes.INVALID_REQUEST, PkceParameterNames.CODE_CHALLENGE, PKCE_ERROR_URI);
+ 	}
 
-		// code_challenge_method (OPTIONAL for public clients) - RFC 7636 (PKCE)
-		String codeChallengeMethod = parameters.getFirst(PkceParameterNames.CODE_CHALLENGE_METHOD);
-		if (StringUtils.hasText(codeChallengeMethod)
-				&& parameters.get(PkceParameterNames.CODE_CHALLENGE_METHOD).size() != 1) {
-			throwError(OAuth2ErrorCodes.INVALID_REQUEST, PkceParameterNames.CODE_CHALLENGE_METHOD, PKCE_ERROR_URI);
-		}
+ 	// code_challenge_method (OPTIONAL for public clients) - RFC 7636 (PKCE)
+ 	String codeChallengeMethod = parameters.getFirst(PkceParameterNames.CODE_CHALLENGE_METHOD);
+ 	if (StringUtils.hasText(codeChallengeMethod)
+ 			&& parameters.get(PkceParameterNames.CODE_CHALLENGE_METHOD).size() != 1) {
+ 		throwError(OAuth2ErrorCodes.INVALID_REQUEST, PkceParameterNames.CODE_CHALLENGE_METHOD, PKCE_ERROR_URI);
+ 	}
 
-		// prompt (OPTIONAL for OpenID Connect 1.0 Authentication Request)
-		if (!CollectionUtils.isEmpty(scopes) && scopes.contains(OidcScopes.OPENID)) {
-			String prompt = parameters.getFirst("prompt");
-			if (StringUtils.hasText(prompt) && parameters.get("prompt").size() != 1) {
-				throwError(OAuth2ErrorCodes.INVALID_REQUEST, "prompt");
-			}
-		}
+ 	// prompt (OPTIONAL for OpenID Connect 1.0 Authentication Request)
+ 	if (!CollectionUtils.isEmpty(scopes) && scopes.contains(OidcScopes.OPENID)) {
+ 		String prompt = parameters.getFirst("prompt");
+ 		if (StringUtils.hasText(prompt) && parameters.get("prompt").size() != 1) {
+ 			throwError(OAuth2ErrorCodes.INVALID_REQUEST, "prompt");
+ 		}
+ 	}
 
-		Map<String, Object> additionalParameters = new HashMap<>();
-		parameters.forEach((key, value) -> {
-			if (!key.equals(OAuth2ParameterNames.RESPONSE_TYPE) && !key.equals(OAuth2ParameterNames.CLIENT_ID)
-					&& !key.equals(OAuth2ParameterNames.REDIRECT_URI) && !key.equals(OAuth2ParameterNames.SCOPE)
-					&& !key.equals(OAuth2ParameterNames.STATE)) {
-				additionalParameters.put(key, (value.size() == 1) ? value.get(0) : value.toArray(new String[0]));
-			}
-		});
+ 	Map<String, Object> additionalParameters = new HashMap<>();
+ 	parameters.forEach((key, value) -> {
+ 		if (!key.equals(OAuth2ParameterNames.RESPONSE_TYPE) && !key.equals(OAuth2ParameterNames.CLIENT_ID)
+ 				&& !key.equals(OAuth2ParameterNames.REDIRECT_URI) && !key.equals(OAuth2ParameterNames.SCOPE)
+ 				&& !key.equals(OAuth2ParameterNames.STATE)) {
+ 			additionalParameters.put(key, (value.size() == 1) ? value.get(0) : value.toArray(new String[0]));
+ 		}
+ 	});
 
-		if (pushedAuthorizationRequest) {
-			return new OAuth2PushedAuthorizationRequestAuthenticationToken(authorizationUri, clientId, principal,
-					redirectUri, state, scopes, additionalParameters);
-		}
-		else {
-			return new OAuth2AuthorizationCodeRequestAuthenticationToken(authorizationUri, clientId, principal,
-					redirectUri, state, scopes, additionalParameters);
-		}
-	}
+ 	if (pushedAuthorizationRequest) {
+ 		return new OAuth2PushedAuthorizationRequestAuthenticationToken(authorizationUri, clientId, principal,
+ 				redirectUri, state, scopes, additionalParameters);
+ 	}
+ 	else {
+ 		return new OAuth2AuthorizationCodeRequestAuthenticationToken(authorizationUri, clientId, principal,
+ 				redirectUri, state, scopes, additionalParameters);
+ 	}
+ }
 
 	private boolean isPushedAuthorizationRequest(HttpServletRequest request) {
 		AuthorizationServerContext authorizationServerContext = AuthorizationServerContextHolder.getContext();
