@@ -73,68 +73,67 @@ final class CodeVerifierAuthenticator {
 		authenticate(clientAuthentication, registeredClient);
 	}
 
-	private boolean authenticate(OAuth2ClientAuthenticationToken clientAuthentication,
-			RegisteredClient registeredClient) {
+ private boolean authenticate(OAuth2ClientAuthenticationToken clientAuthentication,
+ 		RegisteredClient registeredClient) {
 
-		Map<String, Object> parameters = clientAuthentication.getAdditionalParameters();
-		if (!authorizationCodeGrant(parameters)) {
-			return false;
-		}
+ 	Map<String, Object> parameters = clientAuthentication.getAdditionalParameters();
+ 	if (!authorizationCodeGrant(parameters)) {
+ 		return false;
+ 	}
 
-		OAuth2Authorization authorization = this.authorizationService
-			.findByToken((String) parameters.get(OAuth2ParameterNames.CODE), AUTHORIZATION_CODE_TOKEN_TYPE);
-		if (authorization == null) {
-			throwInvalidGrant(OAuth2ParameterNames.CODE);
-		}
+ 	OAuth2Authorization authorization = this.authorizationService
+ 		.findByToken((String) parameters.get(OAuth2ParameterNames.CODE), AUTHORIZATION_CODE_TOKEN_TYPE);
+ 	if (authorization == null) {
+ 		throwInvalidGrant(OAuth2ParameterNames.CODE);
+ 	}
 
-		if (this.logger.isTraceEnabled()) {
-			this.logger.trace("Retrieved authorization with authorization code");
-		}
+ 	if (this.logger.isTraceEnabled()) {
+ 		this.logger.trace("Retrieved authorization with authorization code");
+ 	}
 
-		OAuth2AuthorizationRequest authorizationRequest = authorization
-			.getAttribute(OAuth2AuthorizationRequest.class.getName());
+ 	OAuth2AuthorizationRequest authorizationRequest = authorization
+ 		.getAttribute(OAuth2AuthorizationRequest.class.getName());
 
-		String codeChallenge = (String) authorizationRequest.getAdditionalParameters()
-			.get(PkceParameterNames.CODE_CHALLENGE);
-		String codeVerifier = (String) parameters.get(PkceParameterNames.CODE_VERIFIER);
-		if (!StringUtils.hasText(codeChallenge)) {
-			if (registeredClient.getClientSettings().isRequireProofKey() || StringUtils.hasText(codeVerifier)) {
-				if (this.logger.isDebugEnabled()) {
-					this.logger.debug(LogMessage.format(
-							"Invalid request: code_challenge is required" + " for registered client '%s'",
-							registeredClient.getId()));
-				}
-				throwInvalidGrant(PkceParameterNames.CODE_CHALLENGE);
-			}
-			else {
-				if (this.logger.isTraceEnabled()) {
-					this.logger.trace("Did not authenticate code verifier since requireProofKey=false");
-				}
-				return false;
-			}
-		}
+ 	String codeChallenge = (String) authorizationRequest.getAdditionalParameters()
+ 		.get(PkceParameterNames.CODE_CHALLENGE);
+ 	String codeVerifier = (String) parameters.get(PkceParameterNames.CODE_VERIFIER);
+ 	if (!StringUtils.hasText(codeChallenge)) {
+ 		if (registeredClient.getClientSettings().isRequireProofKey() || StringUtils.hasText(codeVerifier)) {
+ 			if (this.logger.isTraceEnabled()) {
+ 				this.logger.trace("Did not authenticate code verifier since requireProofKey=false");
+ 			}
+ 			return false;
+ 		} else {
+ 			if (this.logger.isDebugEnabled()) {
+ 				this.logger.debug(LogMessage.format(
+ 						"Invalid request: code_challenge is required" + " for registered client '%s'",
+ 						registeredClient.getId()));
+ 			}
+ 			throwInvalidGrant(PkceParameterNames.CODE_CHALLENGE);
+ 		}
+ 	}
 
-		if (this.logger.isTraceEnabled()) {
-			this.logger.trace("Validated code verifier parameters");
-		}
+ 	if (this.logger.isTraceEnabled()) {
+ 		this.logger.trace("Validated code verifier parameters");
+ 	}
 
-		String codeChallengeMethod = (String) authorizationRequest.getAdditionalParameters()
-			.get(PkceParameterNames.CODE_CHALLENGE_METHOD);
-		if (!codeVerifierValid(codeVerifier, codeChallenge, codeChallengeMethod)) {
-			if (this.logger.isDebugEnabled()) {
-				this.logger.debug(LogMessage.format(
-						"Invalid request: code_verifier is missing or invalid" + " for registered client '%s'",
-						registeredClient.getId()));
-			}
-			throwInvalidGrant(PkceParameterNames.CODE_VERIFIER);
-		}
+ 	String codeChallengeMethod = (String) authorizationRequest.getAdditionalParameters()
+ 		.get(PkceParameterNames.CODE_CHALLENGE_METHOD);
+ 	if (!codeVerifierValid(codeVerifier, codeChallenge, codeChallengeMethod)) {
+ 		if (this.logger.isDebugEnabled()) {
+ 			this.logger.debug(LogMessage.format(
+ 					"Invalid request: code_verifier is missing or invalid" + " for registered client '%s'",
+ 					registeredClient.getId()));
+ 		}
+ 		throwInvalidGrant(PkceParameterNames.CODE_VERIFIER);
+ 	}
 
-		if (this.logger.isTraceEnabled()) {
-			this.logger.trace("Authenticated code verifier");
-		}
+ 	if (this.logger.isTraceEnabled()) {
+ 		this.logger.trace("Authenticated code verifier");
+ 	}
 
-		return true;
-	}
+ 	return true;
+ }
 
 	private static boolean authorizationCodeGrant(Map<String, Object> parameters) {
 		if (!AuthorizationGrantType.AUTHORIZATION_CODE.getValue()
