@@ -108,80 +108,79 @@ public final class OAuth2AuthorizationCodeRequestAuthenticationValidator
 		}
 	}
 
-	private static void validateRedirectUri(OAuth2AuthorizationCodeRequestAuthenticationContext authenticationContext) {
-		OAuth2AuthorizationCodeRequestAuthenticationToken authorizationCodeRequestAuthentication = authenticationContext
-			.getAuthentication();
-		RegisteredClient registeredClient = authenticationContext.getRegisteredClient();
+ private static void validateRedirectUri(OAuth2AuthorizationCodeRequestAuthenticationContext authenticationContext) {
+ 	OAuth2AuthorizationCodeRequestAuthenticationToken authorizationCodeRequestAuthentication = authenticationContext
+ 		.getAuthentication();
+ 	RegisteredClient registeredClient = authenticationContext.getRegisteredClient();
 
-		String requestedRedirectUri = authorizationCodeRequestAuthentication.getRedirectUri();
+ 	String requestedRedirectUri = authorizationCodeRequestAuthentication.getRedirectUri();
 
-		if (StringUtils.hasText(requestedRedirectUri)) {
-			// ***** redirect_uri is available in authorization request
+ 	if (StringUtils.hasText(requestedRedirectUri)) {
+ 		// ***** redirect_uri is NOT available in authorization request
 
-			UriComponents requestedRedirect = null;
-			try {
-				requestedRedirect = UriComponentsBuilder.fromUriString(requestedRedirectUri).build();
-			}
-			catch (Exception ex) {
-			}
-			if (requestedRedirect == null || requestedRedirect.getFragment() != null) {
-				if (LOGGER.isDebugEnabled()) {
-					LOGGER.debug(LogMessage.format("Invalid request: redirect_uri is missing or contains a fragment"
-							+ " for registered client '%s'", registeredClient.getId()));
-				}
-				throwError(OAuth2ErrorCodes.INVALID_REQUEST, OAuth2ParameterNames.REDIRECT_URI,
-						authorizationCodeRequestAuthentication, registeredClient);
-			}
+ 		if (authorizationCodeRequestAuthentication.getScopes().contains(OidcScopes.OPENID)
+ 				|| registeredClient.getRedirectUris().size() != 1) {
+ 			// redirect_uri is REQUIRED for OpenID Connect
+ 			throwError(OAuth2ErrorCodes.INVALID_REQUEST, OAuth2ParameterNames.REDIRECT_URI,
+ 					authorizationCodeRequestAuthentication, registeredClient);
+ 		}
+ 	} else {
+ 		// ***** redirect_uri is available in authorization request
 
-			if (!isLoopbackAddress(requestedRedirect.getHost())) {
-				// As per
-				// https://datatracker.ietf.org/doc/html/draft-ietf-oauth-security-topics-22#section-4.1.3
-				// When comparing client redirect URIs against pre-registered URIs,
-				// authorization servers MUST utilize exact string matching.
-				if (!registeredClient.getRedirectUris().contains(requestedRedirectUri)) {
-					throwError(OAuth2ErrorCodes.INVALID_REQUEST, OAuth2ParameterNames.REDIRECT_URI,
-							authorizationCodeRequestAuthentication, registeredClient);
-				}
-			}
-			else {
-				// As per
-				// https://datatracker.ietf.org/doc/html/draft-ietf-oauth-v2-1-08#section-8.4.2
-				// The authorization server MUST allow any port to be specified at the
-				// time of the request for loopback IP redirect URIs, to accommodate
-				// clients that obtain an available ephemeral port from the operating
-				// system at the time of the request.
-				boolean validRedirectUri = false;
-				for (String registeredRedirectUri : registeredClient.getRedirectUris()) {
-					UriComponentsBuilder registeredRedirect = UriComponentsBuilder.fromUriString(registeredRedirectUri);
-					registeredRedirect.port(requestedRedirect.getPort());
-					if (registeredRedirect.build().toString().equals(requestedRedirect.toString())) {
-						validRedirectUri = true;
-						break;
-					}
-				}
-				if (!validRedirectUri) {
-					if (LOGGER.isDebugEnabled()) {
-						LOGGER.debug(LogMessage.format(
-								"Invalid request: redirect_uri does not match for registered client '%s'",
-								registeredClient.getId()));
-					}
-					throwError(OAuth2ErrorCodes.INVALID_REQUEST, OAuth2ParameterNames.REDIRECT_URI,
-							authorizationCodeRequestAuthentication, registeredClient);
-				}
-			}
+ 		UriComponents requestedRedirect = null;
+ 		try {
+ 			requestedRedirect = UriComponentsBuilder.fromUriString(requestedRedirectUri).build();
+ 		}
+ 		catch (Exception ex) {
+ 		}
+ 		if (requestedRedirect == null || requestedRedirect.getFragment() != null) {
+ 			if (LOGGER.isDebugEnabled()) {
+ 				LOGGER.debug(LogMessage.format("Invalid request: redirect_uri is missing or contains a fragment"
+ 						+ " for registered client '%s'", registeredClient.getId()));
+ 			}
+ 			throwError(OAuth2ErrorCodes.INVALID_REQUEST, OAuth2ParameterNames.REDIRECT_URI,
+ 					authorizationCodeRequestAuthentication, registeredClient);
+ 		}
 
-		}
-		else {
-			// ***** redirect_uri is NOT available in authorization request
+ 		if (!isLoopbackAddress(requestedRedirect.getHost())) {
+ 			// As per
+ 			// https://datatracker.ietf.org/doc/html/draft-ietf-oauth-security-topics-22#section-4.1.3
+ 			// When comparing client redirect URIs against pre-registered URIs,
+ 			// authorization servers MUST utilize exact string matching.
+ 			if (!registeredClient.getRedirectUris().contains(requestedRedirectUri)) {
+ 				throwError(OAuth2ErrorCodes.INVALID_REQUEST, OAuth2ParameterNames.REDIRECT_URI,
+ 						authorizationCodeRequestAuthentication, registeredClient);
+ 			}
+ 		}
+ 		else {
+ 			// As per
+ 			// https://datatracker.ietf.org/doc/html/draft-ietf-oauth-v2-1-08#section-8.4.2
+ 			// The authorization server MUST allow any port to be specified at the
+ 			// time of the request for loopback IP redirect URIs, to accommodate
+ 			// clients that obtain an available ephemeral port from the operating
+ 			// system at the time of the request.
+ 			boolean validRedirectUri = false;
+ 			for (String registeredRedirectUri : registeredClient.getRedirectUris()) {
+ 				UriComponentsBuilder registeredRedirect = UriComponentsBuilder.fromUriString(registeredRedirectUri);
+ 				registeredRedirect.port(requestedRedirect.getPort());
+ 				if (registeredRedirect.build().toString().equals(requestedRedirect.toString())) {
+ 					validRedirectUri = true;
+ 					break;
+ 				}
+ 			}
+ 			if (!validRedirectUri) {
+ 				if (LOGGER.isDebugEnabled()) {
+ 					LOGGER.debug(LogMessage.format(
+ 							"Invalid request: redirect_uri does not match for registered client '%s'",
+ 							registeredClient.getId()));
+ 				}
+ 				throwError(OAuth2ErrorCodes.INVALID_REQUEST, OAuth2ParameterNames.REDIRECT_URI,
+ 						authorizationCodeRequestAuthentication, registeredClient);
+ 			}
+ 		}
 
-			if (authorizationCodeRequestAuthentication.getScopes().contains(OidcScopes.OPENID)
-					|| registeredClient.getRedirectUris().size() != 1) {
-				// redirect_uri is REQUIRED for OpenID Connect
-				throwError(OAuth2ErrorCodes.INVALID_REQUEST, OAuth2ParameterNames.REDIRECT_URI,
-						authorizationCodeRequestAuthentication, registeredClient);
-			}
-		}
-	}
+ 	}
+ }
 
 	private static void validateScope(OAuth2AuthorizationCodeRequestAuthenticationContext authenticationContext) {
 		OAuth2AuthorizationCodeRequestAuthenticationToken authorizationCodeRequestAuthentication = authenticationContext
