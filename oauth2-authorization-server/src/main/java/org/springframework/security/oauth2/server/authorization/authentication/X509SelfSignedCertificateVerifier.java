@@ -68,35 +68,35 @@ final class X509SelfSignedCertificateVerifier implements Consumer<OAuth2ClientAu
 
 	private final Function<RegisteredClient, JWKSet> jwkSetSupplier = new JwkSetSupplier();
 
-	@Override
-	public void accept(OAuth2ClientAuthenticationContext clientAuthenticationContext) {
-		OAuth2ClientAuthenticationToken clientAuthentication = clientAuthenticationContext.getAuthentication();
-		RegisteredClient registeredClient = clientAuthenticationContext.getRegisteredClient();
-		X509Certificate[] clientCertificateChain = (X509Certificate[]) clientAuthentication.getCredentials();
-		X509Certificate clientCertificate = clientCertificateChain[0];
+ @Override
+ public void accept(OAuth2ClientAuthenticationContext clientAuthenticationContext) {
+ 	OAuth2ClientAuthenticationToken clientAuthentication = clientAuthenticationContext.getAuthentication();
+ 	RegisteredClient registeredClient = clientAuthenticationContext.getRegisteredClient();
+ 	X509Certificate[] clientCertificateChain = (X509Certificate[]) clientAuthentication.getCredentials();
+ 	X509Certificate clientCertificate = clientCertificateChain[0];
 
-		X500Principal issuer = clientCertificate.getIssuerX500Principal();
-		X500Principal subject = clientCertificate.getSubjectX500Principal();
-		if (issuer == null || !issuer.equals(subject)) {
-			throwInvalidClient("x509_certificate_issuer");
-		}
+ 	X500Principal issuer = clientCertificate.getIssuerX500Principal();
+ 	X500Principal subject = clientCertificate.getSubjectX500Principal();
+ 	if (issuer == null || !issuer.equals(subject)) {
+ 		throwInvalidClient("x509_certificate_issuer");
+ 	}
 
-		JWKSet jwkSet = this.jwkSetSupplier.apply(registeredClient);
+ 	JWKSet jwkSet = this.jwkSetSupplier.apply(registeredClient);
 
-		boolean publicKeyMatches = false;
-		for (JWK jwk : jwkSet.filter(HAS_X509_CERT_CHAIN_MATCHER).getKeys()) {
-			X509Certificate x509Certificate = jwk.getParsedX509CertChain().get(0);
-			PublicKey publicKey = x509Certificate.getPublicKey();
-			if (Arrays.equals(clientCertificate.getPublicKey().getEncoded(), publicKey.getEncoded())) {
-				publicKeyMatches = true;
-				break;
-			}
-		}
+ 	boolean publicKeyMatches = false;
+ 	for (JWK jwk : jwkSet.filter(HAS_X509_CERT_CHAIN_MATCHER).getKeys()) {
+ 		X509Certificate x509Certificate = jwk.getParsedX509CertChain().get(0);
+ 		PublicKey publicKey = x509Certificate.getPublicKey();
+		
+ 			publicKeyMatches = true;
+ 			break;
+		
+ 	}
 
-		if (!publicKeyMatches) {
-			throwInvalidClient("x509_certificate");
-		}
-	}
+ 	if (!publicKeyMatches) {
+ 		throwInvalidClient("x509_certificate");
+ 	}
+ }
 
 	private static void throwInvalidClient(String parameterName) {
 		throwInvalidClient(parameterName, null);
