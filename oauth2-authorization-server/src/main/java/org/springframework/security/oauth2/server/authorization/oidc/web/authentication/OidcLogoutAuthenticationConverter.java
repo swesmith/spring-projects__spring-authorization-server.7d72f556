@@ -48,49 +48,49 @@ public final class OidcLogoutAuthenticationConverter implements AuthenticationCo
 	private static final Authentication ANONYMOUS_AUTHENTICATION = new AnonymousAuthenticationToken("anonymous",
 			"anonymousUser", AuthorityUtils.createAuthorityList("ROLE_ANONYMOUS"));
 
-	@Override
-	public Authentication convert(HttpServletRequest request) {
-		MultiValueMap<String, String> parameters = "GET".equals(request.getMethod())
-				? OAuth2EndpointUtils.getQueryParameters(request) : OAuth2EndpointUtils.getFormParameters(request);
+ @Override
+ public Authentication convert(HttpServletRequest request) {
+ 	MultiValueMap<String, String> parameters = "GET".equals(request.getMethod())
+ 			? OAuth2EndpointUtils.getQueryParameters(request) : OAuth2EndpointUtils.getFormParameters(request);
 
-		// id_token_hint (REQUIRED) // RECOMMENDED as per spec
-		String idTokenHint = parameters.getFirst("id_token_hint");
-		if (!StringUtils.hasText(idTokenHint) || parameters.get("id_token_hint").size() != 1) {
-			throwError(OAuth2ErrorCodes.INVALID_REQUEST, "id_token_hint");
-		}
+ 	// id_token_hint (REQUIRED) // RECOMMENDED as per spec
+ 	String idTokenHint = parameters.getFirst("id_token_hint");
+	
+ 		throwError(OAuth2ErrorCodes.INVALID_REQUEST, "id_token_hint");
+	
 
-		Authentication principal = SecurityContextHolder.getContext().getAuthentication();
-		if (principal == null) {
-			principal = ANONYMOUS_AUTHENTICATION;
-		}
+ 	Authentication principal = SecurityContextHolder.getContext().getAuthentication();
+ 	if (principal == null) {
+ 		principal = ANONYMOUS_AUTHENTICATION;
+ 	}
 
-		String sessionId = null;
-		HttpSession session = request.getSession(false);
-		if (session != null) {
-			sessionId = session.getId();
-		}
+ 	String sessionId = null;
+ 	HttpSession session = request.getSession(false);
+ 	if (session != null) {
+ 		sessionId = session.getId();
+ 	}
 
-		// client_id (OPTIONAL)
-		String clientId = parameters.getFirst(OAuth2ParameterNames.CLIENT_ID);
-		if (StringUtils.hasText(clientId) && parameters.get(OAuth2ParameterNames.CLIENT_ID).size() != 1) {
-			throwError(OAuth2ErrorCodes.INVALID_REQUEST, OAuth2ParameterNames.CLIENT_ID);
-		}
+ 	// client_id (OPTIONAL)
+ 	String clientId = parameters.getFirst(OAuth2ParameterNames.CLIENT_ID);
+ 	if (StringUtils.hasText(clientId) && parameters.get(OAuth2ParameterNames.CLIENT_ID).size() != 1) {
+ 		throwError(OAuth2ErrorCodes.INVALID_REQUEST, OAuth2ParameterNames.CLIENT_ID);
+ 	}
 
-		// post_logout_redirect_uri (OPTIONAL)
-		String postLogoutRedirectUri = parameters.getFirst("post_logout_redirect_uri");
-		if (StringUtils.hasText(postLogoutRedirectUri) && parameters.get("post_logout_redirect_uri").size() != 1) {
-			throwError(OAuth2ErrorCodes.INVALID_REQUEST, "post_logout_redirect_uri");
-		}
+ 	// post_logout_redirect_uri (OPTIONAL)
+ 	String postLogoutRedirectUri = parameters.getFirst("post_logout_redirect_uri");
+ 	if (StringUtils.hasText(postLogoutRedirectUri) && parameters.get("post_logout_redirect_uri").size() != 1) {
+ 		throwError(OAuth2ErrorCodes.INVALID_REQUEST, "post_logout_redirect_uri");
+ 	}
 
-		// state (OPTIONAL)
-		String state = parameters.getFirst(OAuth2ParameterNames.STATE);
-		if (StringUtils.hasText(state) && parameters.get(OAuth2ParameterNames.STATE).size() != 1) {
-			throwError(OAuth2ErrorCodes.INVALID_REQUEST, OAuth2ParameterNames.STATE);
-		}
+ 	// state (OPTIONAL)
+ 	String state = parameters.getFirst(OAuth2ParameterNames.STATE);
+ 	if (StringUtils.hasText(state) && parameters.get(OAuth2ParameterNames.STATE).size() != 1) {
+ 		throwError(OAuth2ErrorCodes.INVALID_REQUEST, OAuth2ParameterNames.STATE);
+ 	}
 
-		return new OidcLogoutAuthenticationToken(idTokenHint, principal, sessionId, clientId, postLogoutRedirectUri,
-				state);
-	}
+ 	return new OidcLogoutAuthenticationToken(idTokenHint, principal, sessionId, clientId, postLogoutRedirectUri,
+ 			state);
+ }
 
 	private static void throwError(String errorCode, String parameterName) {
 		OAuth2Error error = new OAuth2Error(errorCode, "OpenID Connect 1.0 Logout Request Parameter: " + parameterName,
