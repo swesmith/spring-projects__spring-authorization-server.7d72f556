@@ -277,15 +277,15 @@ public final class OAuth2TokenExchangeAuthenticationProvider implements Authenti
 				&& OAuth2TokenFormat.SELF_CONTAINED.getValue().equals(tokenFormat);
 	}
 
-	private static Set<String> validateRequestedScopes(RegisteredClient registeredClient, Set<String> requestedScopes) {
-		for (String requestedScope : requestedScopes) {
-			if (!registeredClient.getScopes().contains(requestedScope)) {
-				throw new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_SCOPE);
-			}
-		}
+ private static Set<String> validateRequestedScopes(RegisteredClient registeredClient, Set<String> requestedScopes) {
+ 	for (String requestedScope : requestedScopes) {
+		
+ 			throw new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_SCOPE);
+		
+ 	}
 
-		return new LinkedHashSet<>(requestedScopes);
-	}
+ 	return new LinkedHashSet<>(requestedScopes);
+ }
 
 	private static void validateClaims(Map<String, Object> expectedClaims, Map<String, Object> actualClaims,
 			String... claimNames) {
