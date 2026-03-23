@@ -599,23 +599,17 @@ public class JdbcOAuth2AuthorizationService implements OAuth2AuthorizationServic
 			return builder.build();
 		}
 
-		private String getLobValue(ResultSet rs, String columnName) throws SQLException {
-			String columnValue = null;
-			ColumnMetadata columnMetadata = columnMetadataMap.get(columnName);
-			if (Types.BLOB == columnMetadata.getDataType()) {
-				byte[] columnValueBytes = this.lobHandler.getBlobAsBytes(rs, columnName);
-				if (columnValueBytes != null) {
-					columnValue = new String(columnValueBytes, StandardCharsets.UTF_8);
-				}
-			}
-			else if (Types.CLOB == columnMetadata.getDataType()) {
-				columnValue = this.lobHandler.getClobAsString(rs, columnName);
-			}
-			else {
-				columnValue = rs.getString(columnName);
-			}
-			return columnValue;
-		}
+  private String getLobValue(ResultSet rs, String columnName) throws SQLException {
+  	String columnValue = null;
+  	ColumnMetadata columnMetadata = columnMetadataMap.get(columnName);
+	
+  		byte[] columnValueBytes = this.lobHandler.getBlobAsBytes(rs, columnName);
+  		if (columnValueBytes != null) {
+  			columnValue = new String(columnValueBytes, StandardCharsets.UTF_8);
+  		}
+	
+  	return columnValue;
+  }
 
 		public final void setLobHandler(LobHandler lobHandler) {
 			Assert.notNull(lobHandler, "lobHandler cannot be null");
