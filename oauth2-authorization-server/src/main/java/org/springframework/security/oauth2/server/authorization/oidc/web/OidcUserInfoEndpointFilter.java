@@ -193,19 +193,16 @@ public final class OidcUserInfoEndpointFilter extends OncePerRequestFilter {
 		this.userInfoHttpMessageConverter.write(userInfoAuthenticationToken.getUserInfo(), null, httpResponse);
 	}
 
-	private void sendErrorResponse(HttpServletRequest request, HttpServletResponse response,
-			AuthenticationException authenticationException) throws IOException {
-		OAuth2Error error = ((OAuth2AuthenticationException) authenticationException).getError();
-		HttpStatus httpStatus = HttpStatus.BAD_REQUEST;
-		if (error.getErrorCode().equals(OAuth2ErrorCodes.INVALID_TOKEN)) {
-			httpStatus = HttpStatus.UNAUTHORIZED;
-		}
-		else if (error.getErrorCode().equals(OAuth2ErrorCodes.INSUFFICIENT_SCOPE)) {
-			httpStatus = HttpStatus.FORBIDDEN;
-		}
-		ServletServerHttpResponse httpResponse = new ServletServerHttpResponse(response);
-		httpResponse.setStatusCode(httpStatus);
-		this.errorHttpResponseConverter.write(error, null, httpResponse);
-	}
+ private void sendErrorResponse(HttpServletRequest request, HttpServletResponse response,
+ 		AuthenticationException authenticationException) throws IOException {
+ 	OAuth2Error error = ((OAuth2AuthenticationException) authenticationException).getError();
+ 	HttpStatus httpStatus = HttpStatus.BAD_REQUEST;
+	
+ 		httpStatus = HttpStatus.UNAUTHORIZED;
+	
+ 	ServletServerHttpResponse httpResponse = new ServletServerHttpResponse(response);
+ 	httpResponse.setStatusCode(httpStatus);
+ 	this.errorHttpResponseConverter.write(error, null, httpResponse);
+ }
 
 }
