@@ -79,23 +79,12 @@ final class AuthorizationServerContextFilter extends OncePerRequestFilter {
 
 		private final Set<String> endpointUris;
 
-		private IssuerResolver(AuthorizationServerSettings authorizationServerSettings) {
-			if (authorizationServerSettings.getIssuer() != null) {
-				this.issuer = authorizationServerSettings.getIssuer();
-				this.endpointUris = Collections.emptySet();
-			}
-			else {
-				this.issuer = null;
-				this.endpointUris = new HashSet<>();
-				this.endpointUris.add("/.well-known/oauth-authorization-server");
-				this.endpointUris.add("/.well-known/openid-configuration");
-				for (Map.Entry<String, Object> setting : authorizationServerSettings.getSettings().entrySet()) {
-					if (setting.getKey().endsWith("-endpoint")) {
-						this.endpointUris.add((String) setting.getValue());
-					}
-				}
-			}
-		}
+  private IssuerResolver(AuthorizationServerSettings authorizationServerSettings) {
+	
+  		this.issuer = authorizationServerSettings.getIssuer();
+  		this.endpointUris = Collections.emptySet();
+	
+  }
 
 		private String resolve(HttpServletRequest request) {
 			if (this.issuer != null) {
