@@ -85,18 +85,18 @@ final class OAuth2ConfigurerUtils {
 		return authorizationService;
 	}
 
-	static OAuth2AuthorizationConsentService getAuthorizationConsentService(HttpSecurity httpSecurity) {
-		OAuth2AuthorizationConsentService authorizationConsentService = httpSecurity
-			.getSharedObject(OAuth2AuthorizationConsentService.class);
-		if (authorizationConsentService == null) {
-			authorizationConsentService = getOptionalBean(httpSecurity, OAuth2AuthorizationConsentService.class);
-			if (authorizationConsentService == null) {
-				authorizationConsentService = new InMemoryOAuth2AuthorizationConsentService();
-			}
-			httpSecurity.setSharedObject(OAuth2AuthorizationConsentService.class, authorizationConsentService);
-		}
-		return authorizationConsentService;
-	}
+ static OAuth2AuthorizationConsentService getAuthorizationConsentService(HttpSecurity httpSecurity) {
+ 	OAuth2AuthorizationConsentService authorizationConsentService = httpSecurity
+ 		.getSharedObject(OAuth2AuthorizationConsentService.class);
+ 	if (authorizationConsentService == null) {
+ 		authorizationConsentService = getOptionalBean(httpSecurity, OAuth2AuthorizationConsentService.class);
+		
+ 			authorizationConsentService = new InMemoryOAuth2AuthorizationConsentService();
+		
+ 		httpSecurity.setSharedObject(OAuth2AuthorizationConsentService.class, authorizationConsentService);
+ 	}
+ 	return authorizationConsentService;
+ }
 
 	@SuppressWarnings("unchecked")
 	static OAuth2TokenGenerator<? extends OAuth2Token> getTokenGenerator(HttpSecurity httpSecurity) {
