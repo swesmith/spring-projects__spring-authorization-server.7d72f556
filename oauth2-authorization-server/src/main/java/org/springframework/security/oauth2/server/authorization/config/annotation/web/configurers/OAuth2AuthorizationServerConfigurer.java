@@ -311,99 +311,98 @@ public final class OAuth2AuthorizationServerConfigurer
 		return (request) -> this.endpointsMatcher.matches(request);
 	}
 
-	@Override
-	public void init(HttpSecurity httpSecurity) throws Exception {
-		AuthorizationServerSettings authorizationServerSettings = OAuth2ConfigurerUtils
-			.getAuthorizationServerSettings(httpSecurity);
-		validateAuthorizationServerSettings(authorizationServerSettings);
+ @Override
+ public void init(HttpSecurity httpSecurity) throws Exception {
+ 	AuthorizationServerSettings authorizationServerSettings = OAuth2ConfigurerUtils
+ 		.getAuthorizationServerSettings(httpSecurity);
+ 	validateAuthorizationServerSettings(authorizationServerSettings);
 
-		if (isOidcEnabled()) {
-			// Add OpenID Connect session tracking capabilities.
-			initSessionRegistry(httpSecurity);
-			SessionRegistry sessionRegistry = httpSecurity.getSharedObject(SessionRegistry.class);
-			OAuth2AuthorizationEndpointConfigurer authorizationEndpointConfigurer = getConfigurer(
-					OAuth2AuthorizationEndpointConfigurer.class);
-			authorizationEndpointConfigurer.setSessionAuthenticationStrategy((authentication, request, response) -> {
-				if (authentication instanceof OAuth2AuthorizationCodeRequestAuthenticationToken authorizationCodeRequestAuthentication) {
-					if (authorizationCodeRequestAuthentication.getScopes().contains(OidcScopes.OPENID)) {
-						if (sessionRegistry.getSessionInformation(request.getSession().getId()) == null) {
-							sessionRegistry.registerNewSession(request.getSession().getId(),
-									((Authentication) authorizationCodeRequestAuthentication.getPrincipal())
-										.getPrincipal());
-						}
-					}
-				}
-			});
-		}
-		else {
-			// OpenID Connect is disabled.
-			// Add an authentication validator that rejects authentication requests.
-			Consumer<OAuth2AuthorizationCodeRequestAuthenticationContext> oidcAuthenticationRequestValidator = (
-					authenticationContext) -> {
-				OAuth2AuthorizationCodeRequestAuthenticationToken authorizationCodeRequestAuthentication = authenticationContext
-					.getAuthentication();
-				if (authorizationCodeRequestAuthentication.getScopes().contains(OidcScopes.OPENID)) {
-					OAuth2Error error = new OAuth2Error(OAuth2ErrorCodes.INVALID_SCOPE,
-							"OpenID Connect 1.0 authentication requests are restricted.",
-							"https://datatracker.ietf.org/doc/html/rfc6749#section-4.1.2.1");
-					throw new OAuth2AuthorizationCodeRequestAuthenticationException(error,
-							authorizationCodeRequestAuthentication);
-				}
-			};
-			OAuth2AuthorizationEndpointConfigurer authorizationEndpointConfigurer = getConfigurer(
-					OAuth2AuthorizationEndpointConfigurer.class);
-			authorizationEndpointConfigurer
-				.addAuthorizationCodeRequestAuthenticationValidator(oidcAuthenticationRequestValidator);
-			OAuth2PushedAuthorizationRequestEndpointConfigurer pushedAuthorizationRequestEndpointConfigurer = getConfigurer(
-					OAuth2PushedAuthorizationRequestEndpointConfigurer.class);
-			if (pushedAuthorizationRequestEndpointConfigurer != null) {
-				pushedAuthorizationRequestEndpointConfigurer
-					.addAuthorizationCodeRequestAuthenticationValidator(oidcAuthenticationRequestValidator);
-			}
-		}
+ 	if (isOidcEnabled()) {
+ 		// OpenID Connect is disabled.
+ 		// Add an authentication validator that rejects authentication requests.
+ 		Consumer<OAuth2AuthorizationCodeRequestAuthenticationContext> oidcAuthenticationRequestValidator = (
+ 				authenticationContext) -> {
+ 			OAuth2AuthorizationCodeRequestAuthenticationToken authorizationCodeRequestAuthentication = authenticationContext
+ 				.getAuthentication();
+ 			if (authorizationCodeRequestAuthentication.getScopes().contains(OidcScopes.OPENID)) {
+ 				OAuth2Error error = new OAuth2Error(OAuth2ErrorCodes.INVALID_SCOPE,
+ 						"OpenID Connect 1.0 authentication requests are restricted.",
+ 						"https://datatracker.ietf.org/doc/html/rfc6749#section-4.1.2.1");
+ 				throw new OAuth2AuthorizationCodeRequestAuthenticationException(error,
+ 						authorizationCodeRequestAuthentication);
+ 			}
+ 		};
+ 		OAuth2AuthorizationEndpointConfigurer authorizationEndpointConfigurer = getConfigurer(
+ 				OAuth2AuthorizationEndpointConfigurer.class);
+ 		authorizationEndpointConfigurer
+ 			.addAuthorizationCodeRequestAuthenticationValidator(oidcAuthenticationRequestValidator);
+ 		OAuth2PushedAuthorizationRequestEndpointConfigurer pushedAuthorizationRequestEndpointConfigurer = getConfigurer(
+ 				OAuth2PushedAuthorizationRequestEndpointConfigurer.class);
+ 		if (pushedAuthorizationRequestEndpointConfigurer != null) {
+ 			pushedAuthorizationRequestEndpointConfigurer
+ 				.addAuthorizationCodeRequestAuthenticationValidator(oidcAuthenticationRequestValidator);
+ 		}
+ 	} else {
+ 		// Add OpenID Connect session tracking capabilities.
+ 		initSessionRegistry(httpSecurity);
+ 		SessionRegistry sessionRegistry = httpSecurity.getSharedObject(SessionRegistry.class);
+ 		OAuth2AuthorizationEndpointConfigurer authorizationEndpointConfigurer = getConfigurer(
+ 				OAuth2AuthorizationEndpointConfigurer.class);
+ 		authorizationEndpointConfigurer.setSessionAuthenticationStrategy((authentication, request, response) -> {
+ 			if (authentication instanceof OAuth2AuthorizationCodeRequestAuthenticationToken authorizationCodeRequestAuthentication) {
+ 				if (authorizationCodeRequestAuthentication.getScopes().contains(OidcScopes.OPENID)) {
+ 					if (sessionRegistry.getSessionInformation(request.getSession().getId()) == null) {
+ 						sessionRegistry.registerNewSession(request.getSession().getId(),
+ 								((Authentication) authorizationCodeRequestAuthentication.getPrincipal())
+ 									.getPrincipal());
+ 					}
+ 				}
+ 			}
+ 		});
+ 	}
 
-		List<RequestMatcher> requestMatchers = new ArrayList<>();
-		this.configurers.values().forEach((configurer) -> {
-			configurer.init(httpSecurity);
-			requestMatchers.add(configurer.getRequestMatcher());
-		});
-		String jwkSetEndpointUri = authorizationServerSettings.isMultipleIssuersAllowed()
-				? OAuth2ConfigurerUtils.withMultipleIssuersPattern(authorizationServerSettings.getJwkSetEndpoint())
-				: authorizationServerSettings.getJwkSetEndpoint();
-		requestMatchers.add(PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, jwkSetEndpointUri));
-		this.endpointsMatcher = new OrRequestMatcher(requestMatchers);
+ 	List<RequestMatcher> requestMatchers = new ArrayList<>();
+ 	this.configurers.values().forEach((configurer) -> {
+ 		configurer.init(httpSecurity);
+ 		requestMatchers.add(configurer.getRequestMatcher());
+ 	});
+ 	String jwkSetEndpointUri = authorizationServerSettings.isMultipleIssuersAllowed()
+ 			? OAuth2ConfigurerUtils.withMultipleIssuersPattern(authorizationServerSettings.getJwkSetEndpoint())
+ 			: authorizationServerSettings.getJwkSetEndpoint();
+ 	requestMatchers.add(PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, jwkSetEndpointUri));
+ 	this.endpointsMatcher = new OrRequestMatcher(requestMatchers);
 
-		ExceptionHandlingConfigurer<HttpSecurity> exceptionHandling = httpSecurity
-			.getConfigurer(ExceptionHandlingConfigurer.class);
-		if (exceptionHandling != null) {
-			List<RequestMatcher> preferredMatchers = new ArrayList<>();
-			preferredMatchers.add(getRequestMatcher(OAuth2TokenEndpointConfigurer.class));
-			preferredMatchers.add(getRequestMatcher(OAuth2TokenIntrospectionEndpointConfigurer.class));
-			preferredMatchers.add(getRequestMatcher(OAuth2TokenRevocationEndpointConfigurer.class));
-			preferredMatchers.add(getRequestMatcher(OAuth2DeviceAuthorizationEndpointConfigurer.class));
-			RequestMatcher preferredMatcher = getRequestMatcher(
-					OAuth2PushedAuthorizationRequestEndpointConfigurer.class);
-			if (preferredMatcher != null) {
-				preferredMatchers.add(preferredMatcher);
-			}
-			exceptionHandling.defaultAuthenticationEntryPointFor(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
-					new OrRequestMatcher(preferredMatchers));
-		}
+ 	ExceptionHandlingConfigurer<HttpSecurity> exceptionHandling = httpSecurity
+ 		.getConfigurer(ExceptionHandlingConfigurer.class);
+ 	if (exceptionHandling != null) {
+ 		List<RequestMatcher> preferredMatchers = new ArrayList<>();
+ 		preferredMatchers.add(getRequestMatcher(OAuth2TokenEndpointConfigurer.class));
+ 		preferredMatchers.add(getRequestMatcher(OAuth2TokenIntrospectionEndpointConfigurer.class));
+ 		preferredMatchers.add(getRequestMatcher(OAuth2TokenRevocationEndpointConfigurer.class));
+ 		preferredMatchers.add(getRequestMatcher(OAuth2DeviceAuthorizationEndpointConfigurer.class));
+ 		RequestMatcher preferredMatcher = getRequestMatcher(
+ 				OAuth2PushedAuthorizationRequestEndpointConfigurer.class);
+ 		if (preferredMatcher != null) {
+ 			preferredMatchers.add(preferredMatcher);
+ 		}
+ 		exceptionHandling.defaultAuthenticationEntryPointFor(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
+ 				new OrRequestMatcher(preferredMatchers));
+ 	}
 
-		httpSecurity.csrf((csrf) -> csrf.ignoringRequestMatchers(this.endpointsMatcher));
+ 	httpSecurity.csrf((csrf) -> csrf.ignoringRequestMatchers(this.endpointsMatcher));
 
-		OidcConfigurer oidcConfigurer = getConfigurer(OidcConfigurer.class);
-		if (oidcConfigurer != null) {
-			if (oidcConfigurer.getConfigurer(OidcUserInfoEndpointConfigurer.class) != null
-					|| oidcConfigurer.getConfigurer(OidcClientRegistrationEndpointConfigurer.class) != null) {
-				httpSecurity
-					// Accept access tokens for User Info and/or Client Registration
-					.oauth2ResourceServer(
-							(oauth2ResourceServer) -> oauth2ResourceServer.jwt(Customizer.withDefaults()));
+ 	OidcConfigurer oidcConfigurer = getConfigurer(OidcConfigurer.class);
+ 	if (oidcConfigurer != null) {
+ 		if (oidcConfigurer.getConfigurer(OidcUserInfoEndpointConfigurer.class) != null
+ 				|| oidcConfigurer.getConfigurer(OidcClientRegistrationEndpointConfigurer.class) != null) {
+ 			httpSecurity
+ 				// Accept access tokens for User Info and/or Client Registration
+ 				.oauth2ResourceServer(
+ 						(oauth2ResourceServer) -> oauth2ResourceServer.jwt(Customizer.withDefaults()));
 
-			}
-		}
-	}
+ 		}
+ 	}
+ }
 
 	@Override
 	public void configure(HttpSecurity httpSecurity) {
