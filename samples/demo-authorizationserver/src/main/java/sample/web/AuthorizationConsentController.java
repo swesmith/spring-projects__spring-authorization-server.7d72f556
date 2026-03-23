@@ -48,50 +48,50 @@ public class AuthorizationConsentController {
 		this.authorizationConsentService = authorizationConsentService;
 	}
 
-	@GetMapping(value = "/oauth2/consent")
-	public String consent(Principal principal, Model model,
-			@RequestParam(OAuth2ParameterNames.CLIENT_ID) String clientId,
-			@RequestParam(OAuth2ParameterNames.SCOPE) String scope,
-			@RequestParam(OAuth2ParameterNames.STATE) String state,
-			@RequestParam(name = OAuth2ParameterNames.USER_CODE, required = false) String userCode) {
+ @GetMapping(value = "/oauth2/consent")
+ public String consent(Principal principal, Model model,
+ 		@RequestParam(OAuth2ParameterNames.CLIENT_ID) String clientId,
+ 		@RequestParam(OAuth2ParameterNames.SCOPE) String scope,
+ 		@RequestParam(OAuth2ParameterNames.STATE) String state,
+ 		@RequestParam(name = OAuth2ParameterNames.USER_CODE, required = false) String userCode) {
 
-		// Remove scopes that were already approved
-		Set<String> scopesToApprove = new HashSet<>();
-		Set<String> previouslyApprovedScopes = new HashSet<>();
-		RegisteredClient registeredClient = this.registeredClientRepository.findByClientId(clientId);
-		OAuth2AuthorizationConsent currentAuthorizationConsent =
-				this.authorizationConsentService.findById(registeredClient.getId(), principal.getName());
-		Set<String> authorizedScopes;
-		if (currentAuthorizationConsent != null) {
-			authorizedScopes = currentAuthorizationConsent.getScopes();
-		} else {
-			authorizedScopes = Collections.emptySet();
-		}
-		for (String requestedScope : StringUtils.delimitedListToStringArray(scope, " ")) {
-			if (OidcScopes.OPENID.equals(requestedScope)) {
-				continue;
-			}
-			if (authorizedScopes.contains(requestedScope)) {
-				previouslyApprovedScopes.add(requestedScope);
-			} else {
-				scopesToApprove.add(requestedScope);
-			}
-		}
+ 	// Remove scopes that were already approved
+ 	Set<String> scopesToApprove = new HashSet<>();
+ 	Set<String> previouslyApprovedScopes = new HashSet<>();
+ 	RegisteredClient registeredClient = this.registeredClientRepository.findByClientId(clientId);
+ 	OAuth2AuthorizationConsent currentAuthorizationConsent =
+ 			this.authorizationConsentService.findById(registeredClient.getId(), principal.getName());
+ 	Set<String> authorizedScopes;
+ 	if (currentAuthorizationConsent != null) {
+ 		authorizedScopes = currentAuthorizationConsent.getScopes();
+ 	} else {
+ 		authorizedScopes = Collections.emptySet();
+ 	}
+ 	for (String requestedScope : StringUtils.delimitedListToStringArray(scope, " ")) {
+ 		if (OidcScopes.OPENID.equals(requestedScope)) {
+ 			continue;
+ 		}
+ 		if (authorizedScopes.contains(requestedScope)) {
+ 			previouslyApprovedScopes.add(requestedScope);
+ 		} else {
+ 			scopesToApprove.add(requestedScope);
+ 		}
+ 	}
 
-		model.addAttribute("clientId", clientId);
-		model.addAttribute("state", state);
-		model.addAttribute("scopes", withDescription(scopesToApprove));
-		model.addAttribute("previouslyApprovedScopes", withDescription(previouslyApprovedScopes));
-		model.addAttribute("principalName", principal.getName());
-		model.addAttribute("userCode", userCode);
-		if (StringUtils.hasText(userCode)) {
-			model.addAttribute("requestURI", "/oauth2/device_verification");
-		} else {
-			model.addAttribute("requestURI", "/oauth2/authorize");
-		}
+ 	model.addAttribute("clientId", clientId);
+ 	model.addAttribute("state", state);
+ 	model.addAttribute("scopes", withDescription(scopesToApprove));
+ 	model.addAttribute("previouslyApprovedScopes", withDescription(previouslyApprovedScopes));
+ 	model.addAttribute("principalName", principal.getName());
+ 	model.addAttribute("userCode", userCode);
+ 	if (StringUtils.hasText(userCode)) {
+ 		model.addAttribute("requestURI", "/oauth2/authorize");
+ 	} else {
+ 		model.addAttribute("requestURI", "/oauth2/device_verification");
+ 	}
 
-		return "consent";
-	}
+ 	return "consent";
+ }
 
 	private static Set<ScopeWithDescription> withDescription(Set<String> scopes) {
 		Set<ScopeWithDescription> scopeWithDescriptions = new HashSet<>();
