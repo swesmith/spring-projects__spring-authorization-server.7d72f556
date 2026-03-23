@@ -208,34 +208,34 @@ public final class OidcClientRegistrationEndpointConfigurer extends AbstractOAut
 				(authenticationProvider) -> httpSecurity.authenticationProvider(postProcess(authenticationProvider)));
 	}
 
-	@Override
-	void configure(HttpSecurity httpSecurity) {
-		AuthenticationManager authenticationManager = httpSecurity.getSharedObject(AuthenticationManager.class);
-		AuthorizationServerSettings authorizationServerSettings = OAuth2ConfigurerUtils
-			.getAuthorizationServerSettings(httpSecurity);
+ @Override
+ void configure(HttpSecurity httpSecurity) {
+ 	AuthenticationManager authenticationManager = httpSecurity.getSharedObject(AuthenticationManager.class);
+ 	AuthorizationServerSettings authorizationServerSettings = OAuth2ConfigurerUtils
+ 		.getAuthorizationServerSettings(httpSecurity);
 
-		String clientRegistrationEndpointUri = authorizationServerSettings.isMultipleIssuersAllowed()
-				? OAuth2ConfigurerUtils
-					.withMultipleIssuersPattern(authorizationServerSettings.getOidcClientRegistrationEndpoint())
-				: authorizationServerSettings.getOidcClientRegistrationEndpoint();
-		OidcClientRegistrationEndpointFilter oidcClientRegistrationEndpointFilter = new OidcClientRegistrationEndpointFilter(
-				authenticationManager, clientRegistrationEndpointUri);
-		List<AuthenticationConverter> authenticationConverters = createDefaultAuthenticationConverters();
-		if (!this.clientRegistrationRequestConverters.isEmpty()) {
-			authenticationConverters.addAll(0, this.clientRegistrationRequestConverters);
-		}
-		this.clientRegistrationRequestConvertersConsumer.accept(authenticationConverters);
-		oidcClientRegistrationEndpointFilter
-			.setAuthenticationConverter(new DelegatingAuthenticationConverter(authenticationConverters));
-		if (this.clientRegistrationResponseHandler != null) {
-			oidcClientRegistrationEndpointFilter
-				.setAuthenticationSuccessHandler(this.clientRegistrationResponseHandler);
-		}
-		if (this.errorResponseHandler != null) {
-			oidcClientRegistrationEndpointFilter.setAuthenticationFailureHandler(this.errorResponseHandler);
-		}
-		httpSecurity.addFilterAfter(postProcess(oidcClientRegistrationEndpointFilter), AuthorizationFilter.class);
-	}
+ 	String clientRegistrationEndpointUri = authorizationServerSettings.isMultipleIssuersAllowed()
+ 			? OAuth2ConfigurerUtils
+ 				.withMultipleIssuersPattern(authorizationServerSettings.getOidcClientRegistrationEndpoint())
+ 			: authorizationServerSettings.getOidcClientRegistrationEndpoint();
+ 	OidcClientRegistrationEndpointFilter oidcClientRegistrationEndpointFilter = new OidcClientRegistrationEndpointFilter(
+ 			authenticationManager, clientRegistrationEndpointUri);
+ 	List<AuthenticationConverter> authenticationConverters = createDefaultAuthenticationConverters();
+ 	if (!this.clientRegistrationRequestConverters.isEmpty()) {
+ 		authenticationConverters.addAll(0, this.clientRegistrationRequestConverters);
+ 	}
+ 	this.clientRegistrationRequestConvertersConsumer.accept(authenticationConverters);
+ 	oidcClientRegistrationEndpointFilter
+ 		.setAuthenticationConverter(new DelegatingAuthenticationConverter(authenticationConverters));
+	
+ 		oidcClientRegistrationEndpointFilter
+ 			.setAuthenticationSuccessHandler(this.clientRegistrationResponseHandler);
+	
+ 	if (this.errorResponseHandler != null) {
+ 		oidcClientRegistrationEndpointFilter.setAuthenticationFailureHandler(this.errorResponseHandler);
+ 	}
+ 	httpSecurity.addFilterAfter(postProcess(oidcClientRegistrationEndpointFilter), AuthorizationFilter.class);
+ }
 
 	@Override
 	RequestMatcher getRequestMatcher() {
