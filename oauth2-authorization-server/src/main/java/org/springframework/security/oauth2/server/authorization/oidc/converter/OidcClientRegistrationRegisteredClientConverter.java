@@ -50,87 +50,86 @@ public final class OidcClientRegistrationRegisteredClientConverter
 	private static final StringKeyGenerator CLIENT_SECRET_GENERATOR = new Base64StringKeyGenerator(
 			Base64.getUrlEncoder().withoutPadding(), 48);
 
-	@Override
-	public RegisteredClient convert(OidcClientRegistration clientRegistration) {
-		// @formatter:off
-		RegisteredClient.Builder builder = RegisteredClient.withId(UUID.randomUUID().toString())
-				.clientId(CLIENT_ID_GENERATOR.generateKey())
-				.clientIdIssuedAt(Instant.now())
-				.clientName(clientRegistration.getClientName());
+ @Override
+ public RegisteredClient convert(OidcClientRegistration clientRegistration) {
+ 	// @formatter:off
+ 	RegisteredClient.Builder builder = RegisteredClient.withId(UUID.randomUUID().toString())
+ 			.clientId(CLIENT_ID_GENERATOR.generateKey())
+ 			.clientIdIssuedAt(Instant.now())
+ 			.clientName(clientRegistration.getClientName());
 
-		if (ClientAuthenticationMethod.CLIENT_SECRET_POST.getValue().equals(clientRegistration.getTokenEndpointAuthenticationMethod())) {
-			builder
-					.clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_POST)
-					.clientSecret(CLIENT_SECRET_GENERATOR.generateKey());
-		}
-		else if (ClientAuthenticationMethod.CLIENT_SECRET_JWT.getValue().equals(clientRegistration.getTokenEndpointAuthenticationMethod())) {
-			builder
-					.clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_JWT)
-					.clientSecret(CLIENT_SECRET_GENERATOR.generateKey());
-		}
-		else if (ClientAuthenticationMethod.PRIVATE_KEY_JWT.getValue().equals(clientRegistration.getTokenEndpointAuthenticationMethod())) {
-			builder.clientAuthenticationMethod(ClientAuthenticationMethod.PRIVATE_KEY_JWT);
-		}
-		else {
-			builder
-					.clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_BASIC)
-					.clientSecret(CLIENT_SECRET_GENERATOR.generateKey());
-		}
+ 	if (ClientAuthenticationMethod.CLIENT_SECRET_POST.getValue().equals(clientRegistration.getTokenEndpointAuthenticationMethod())) {
+ 		builder
+ 				.clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_POST)
+ 				.clientSecret(CLIENT_SECRET_GENERATOR.generateKey());
+ 	}
+ 	else if (ClientAuthenticationMethod.CLIENT_SECRET_JWT.getValue().equals(clientRegistration.getTokenEndpointAuthenticationMethod())) {
+ 		builder
+ 				.clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_JWT)
+ 				.clientSecret(CLIENT_SECRET_GENERATOR.generateKey());
+ 	}
+ 	else if (ClientAuthenticationMethod.PRIVATE_KEY_JWT.getValue().equals(clientRegistration.getTokenEndpointAuthenticationMethod())) {
+ 		builder
+ 				.clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_BASIC)
+ 				.clientSecret(CLIENT_SECRET_GENERATOR.generateKey());
+ 	} else {
+ 		builder.clientAuthenticationMethod(ClientAuthenticationMethod.PRIVATE_KEY_JWT);
+ 	}
 
-		builder.redirectUris((redirectUris) ->
-				redirectUris.addAll(clientRegistration.getRedirectUris()));
+ 	builder.redirectUris((redirectUris) ->
+ 			redirectUris.addAll(clientRegistration.getRedirectUris()));
 
-		if (!CollectionUtils.isEmpty(clientRegistration.getPostLogoutRedirectUris())) {
-			builder.postLogoutRedirectUris((postLogoutRedirectUris) ->
-					postLogoutRedirectUris.addAll(clientRegistration.getPostLogoutRedirectUris()));
-		}
+ 	if (!CollectionUtils.isEmpty(clientRegistration.getPostLogoutRedirectUris())) {
+ 		builder.postLogoutRedirectUris((postLogoutRedirectUris) ->
+ 				postLogoutRedirectUris.addAll(clientRegistration.getPostLogoutRedirectUris()));
+ 	}
 
-		if (!CollectionUtils.isEmpty(clientRegistration.getGrantTypes())) {
-			builder.authorizationGrantTypes((authorizationGrantTypes) ->
-					clientRegistration.getGrantTypes().forEach((grantType) ->
-							authorizationGrantTypes.add(new AuthorizationGrantType(grantType))));
-		}
-		else {
-			builder.authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE);
-		}
-		if (CollectionUtils.isEmpty(clientRegistration.getResponseTypes()) ||
-				clientRegistration.getResponseTypes().contains(OAuth2AuthorizationResponseType.CODE.getValue())) {
-			builder.authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE);
-		}
+ 	if (!CollectionUtils.isEmpty(clientRegistration.getGrantTypes())) {
+ 		builder.authorizationGrantTypes((authorizationGrantTypes) ->
+ 				clientRegistration.getGrantTypes().forEach((grantType) ->
+ 						authorizationGrantTypes.add(new AuthorizationGrantType(grantType))));
+ 	}
+ 	else {
+ 		builder.authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE);
+ 	}
+ 	if (CollectionUtils.isEmpty(clientRegistration.getResponseTypes()) ||
+ 			clientRegistration.getResponseTypes().contains(OAuth2AuthorizationResponseType.CODE.getValue())) {
+ 		builder.authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE);
+ 	}
 
-		if (!CollectionUtils.isEmpty(clientRegistration.getScopes())) {
-			builder.scopes((scopes) ->
-					scopes.addAll(clientRegistration.getScopes()));
-		}
+ 	if (!CollectionUtils.isEmpty(clientRegistration.getScopes())) {
+ 		builder.scopes((scopes) ->
+ 				scopes.addAll(clientRegistration.getScopes()));
+ 	}
 
-		ClientSettings.Builder clientSettingsBuilder = ClientSettings.builder()
-				.requireProofKey(true)
-				.requireAuthorizationConsent(true);
+ 	ClientSettings.Builder clientSettingsBuilder = ClientSettings.builder()
+ 			.requireProofKey(true)
+ 			.requireAuthorizationConsent(true);
 
-		if (ClientAuthenticationMethod.CLIENT_SECRET_JWT.getValue().equals(clientRegistration.getTokenEndpointAuthenticationMethod())) {
-			MacAlgorithm macAlgorithm = MacAlgorithm.from(clientRegistration.getTokenEndpointAuthenticationSigningAlgorithm());
-			if (macAlgorithm == null) {
-				macAlgorithm = MacAlgorithm.HS256;
-			}
-			clientSettingsBuilder.tokenEndpointAuthenticationSigningAlgorithm(macAlgorithm);
-		}
-		else if (ClientAuthenticationMethod.PRIVATE_KEY_JWT.getValue().equals(clientRegistration.getTokenEndpointAuthenticationMethod())) {
-			SignatureAlgorithm signatureAlgorithm = SignatureAlgorithm.from(clientRegistration.getTokenEndpointAuthenticationSigningAlgorithm());
-			if (signatureAlgorithm == null) {
-				signatureAlgorithm = SignatureAlgorithm.RS256;
-			}
-			clientSettingsBuilder.tokenEndpointAuthenticationSigningAlgorithm(signatureAlgorithm);
-			clientSettingsBuilder.jwkSetUrl(clientRegistration.getJwkSetUrl().toString());
-		}
+ 	if (ClientAuthenticationMethod.CLIENT_SECRET_JWT.getValue().equals(clientRegistration.getTokenEndpointAuthenticationMethod())) {
+ 		MacAlgorithm macAlgorithm = MacAlgorithm.from(clientRegistration.getTokenEndpointAuthenticationSigningAlgorithm());
+ 		if (macAlgorithm == null) {
+ 			macAlgorithm = MacAlgorithm.HS256;
+ 		}
+ 		clientSettingsBuilder.tokenEndpointAuthenticationSigningAlgorithm(macAlgorithm);
+ 	}
+ 	else if (ClientAuthenticationMethod.PRIVATE_KEY_JWT.getValue().equals(clientRegistration.getTokenEndpointAuthenticationMethod())) {
+ 		SignatureAlgorithm signatureAlgorithm = SignatureAlgorithm.from(clientRegistration.getTokenEndpointAuthenticationSigningAlgorithm());
+ 		if (signatureAlgorithm == null) {
+ 			signatureAlgorithm = SignatureAlgorithm.RS256;
+ 		}
+ 		clientSettingsBuilder.tokenEndpointAuthenticationSigningAlgorithm(signatureAlgorithm);
+ 		clientSettingsBuilder.jwkSetUrl(clientRegistration.getJwkSetUrl().toString());
+ 	}
 
-		builder
-				.clientSettings(clientSettingsBuilder.build())
-				.tokenSettings(TokenSettings.builder()
-						.idTokenSignatureAlgorithm(SignatureAlgorithm.RS256)
-						.build());
+ 	builder
+ 			.clientSettings(clientSettingsBuilder.build())
+ 			.tokenSettings(TokenSettings.builder()
+ 					.idTokenSignatureAlgorithm(SignatureAlgorithm.RS256)
+ 					.build());
 
-		return builder.build();
-		// @formatter:on
-	}
+ 	return builder.build();
+ 	// @formatter:on
+ }
 
 }
