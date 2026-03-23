@@ -243,38 +243,38 @@ public final class OAuth2TokenEndpointConfigurer extends AbstractOAuth2Configure
 		return authenticationConverters;
 	}
 
-	private static List<AuthenticationProvider> createDefaultAuthenticationProviders(HttpSecurity httpSecurity) {
-		List<AuthenticationProvider> authenticationProviders = new ArrayList<>();
+ private static List<AuthenticationProvider> createDefaultAuthenticationProviders(HttpSecurity httpSecurity) {
+ 	List<AuthenticationProvider> authenticationProviders = new ArrayList<>();
 
-		OAuth2AuthorizationService authorizationService = OAuth2ConfigurerUtils.getAuthorizationService(httpSecurity);
-		OAuth2TokenGenerator<? extends OAuth2Token> tokenGenerator = OAuth2ConfigurerUtils
-			.getTokenGenerator(httpSecurity);
+ 	OAuth2AuthorizationService authorizationService = OAuth2ConfigurerUtils.getAuthorizationService(httpSecurity);
+ 	OAuth2TokenGenerator<? extends OAuth2Token> tokenGenerator = OAuth2ConfigurerUtils
+ 		.getTokenGenerator(httpSecurity);
 
-		OAuth2AuthorizationCodeAuthenticationProvider authorizationCodeAuthenticationProvider = new OAuth2AuthorizationCodeAuthenticationProvider(
-				authorizationService, tokenGenerator);
-		SessionRegistry sessionRegistry = httpSecurity.getSharedObject(SessionRegistry.class);
-		if (sessionRegistry != null) {
-			authorizationCodeAuthenticationProvider.setSessionRegistry(sessionRegistry);
-		}
-		authenticationProviders.add(authorizationCodeAuthenticationProvider);
+ 	OAuth2AuthorizationCodeAuthenticationProvider authorizationCodeAuthenticationProvider = new OAuth2AuthorizationCodeAuthenticationProvider(
+ 			authorizationService, tokenGenerator);
+ 	SessionRegistry sessionRegistry = httpSecurity.getSharedObject(SessionRegistry.class);
+	
+ 		authorizationCodeAuthenticationProvider.setSessionRegistry(sessionRegistry);
+	
+ 	authenticationProviders.add(authorizationCodeAuthenticationProvider);
 
-		OAuth2RefreshTokenAuthenticationProvider refreshTokenAuthenticationProvider = new OAuth2RefreshTokenAuthenticationProvider(
-				authorizationService, tokenGenerator);
-		authenticationProviders.add(refreshTokenAuthenticationProvider);
+ 	OAuth2RefreshTokenAuthenticationProvider refreshTokenAuthenticationProvider = new OAuth2RefreshTokenAuthenticationProvider(
+ 			authorizationService, tokenGenerator);
+ 	authenticationProviders.add(refreshTokenAuthenticationProvider);
 
-		OAuth2ClientCredentialsAuthenticationProvider clientCredentialsAuthenticationProvider = new OAuth2ClientCredentialsAuthenticationProvider(
-				authorizationService, tokenGenerator);
-		authenticationProviders.add(clientCredentialsAuthenticationProvider);
+ 	OAuth2ClientCredentialsAuthenticationProvider clientCredentialsAuthenticationProvider = new OAuth2ClientCredentialsAuthenticationProvider(
+ 			authorizationService, tokenGenerator);
+ 	authenticationProviders.add(clientCredentialsAuthenticationProvider);
 
-		OAuth2DeviceCodeAuthenticationProvider deviceCodeAuthenticationProvider = new OAuth2DeviceCodeAuthenticationProvider(
-				authorizationService, tokenGenerator);
-		authenticationProviders.add(deviceCodeAuthenticationProvider);
+ 	OAuth2DeviceCodeAuthenticationProvider deviceCodeAuthenticationProvider = new OAuth2DeviceCodeAuthenticationProvider(
+ 			authorizationService, tokenGenerator);
+ 	authenticationProviders.add(deviceCodeAuthenticationProvider);
 
-		OAuth2TokenExchangeAuthenticationProvider tokenExchangeAuthenticationProvider = new OAuth2TokenExchangeAuthenticationProvider(
-				authorizationService, tokenGenerator);
-		authenticationProviders.add(tokenExchangeAuthenticationProvider);
+ 	OAuth2TokenExchangeAuthenticationProvider tokenExchangeAuthenticationProvider = new OAuth2TokenExchangeAuthenticationProvider(
+ 			authorizationService, tokenGenerator);
+ 	authenticationProviders.add(tokenExchangeAuthenticationProvider);
 
-		return authenticationProviders;
-	}
+ 	return authenticationProviders;
+ }
 
 }
