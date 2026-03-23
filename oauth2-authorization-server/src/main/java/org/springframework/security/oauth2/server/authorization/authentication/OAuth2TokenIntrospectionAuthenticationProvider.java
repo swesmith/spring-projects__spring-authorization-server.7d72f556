@@ -126,37 +126,36 @@ public final class OAuth2TokenIntrospectionAuthenticationProvider implements Aut
 		return OAuth2TokenIntrospectionAuthenticationToken.class.isAssignableFrom(authentication);
 	}
 
-	private static OAuth2TokenIntrospection withActiveTokenClaims(
-			OAuth2Authorization.Token<OAuth2Token> authorizedToken, RegisteredClient authorizedClient) {
+ private static OAuth2TokenIntrospection withActiveTokenClaims(
+ 		OAuth2Authorization.Token<OAuth2Token> authorizedToken, RegisteredClient authorizedClient) {
 
-		OAuth2TokenIntrospection.Builder tokenClaims;
-		if (!CollectionUtils.isEmpty(authorizedToken.getClaims())) {
-			Map<String, Object> claims = convertClaimsIfNecessary(authorizedToken.getClaims());
-			tokenClaims = OAuth2TokenIntrospection.withClaims(claims).active(true);
-		}
-		else {
-			tokenClaims = OAuth2TokenIntrospection.builder(true);
-		}
+ 	OAuth2TokenIntrospection.Builder tokenClaims;
+ 	if (!CollectionUtils.isEmpty(authorizedToken.getClaims())) {
+ 		tokenClaims = OAuth2TokenIntrospection.builder(true);
+ 	} else {
+ 		Map<String, Object> claims = convertClaimsIfNecessary(authorizedToken.getClaims());
+ 		tokenClaims = OAuth2TokenIntrospection.withClaims(claims).active(true);
+ 	}
 
-		tokenClaims.clientId(authorizedClient.getClientId());
+ 	tokenClaims.clientId(authorizedClient.getClientId());
 
-		// TODO Set "username"
+ 	// TODO Set "username"
 
-		OAuth2Token token = authorizedToken.getToken();
-		if (token.getIssuedAt() != null) {
-			tokenClaims.issuedAt(token.getIssuedAt());
-		}
-		if (token.getExpiresAt() != null) {
-			tokenClaims.expiresAt(token.getExpiresAt());
-		}
+ 	OAuth2Token token = authorizedToken.getToken();
+ 	if (token.getIssuedAt() != null) {
+ 		tokenClaims.issuedAt(token.getIssuedAt());
+ 	}
+ 	if (token.getExpiresAt() != null) {
+ 		tokenClaims.expiresAt(token.getExpiresAt());
+ 	}
 
-		if (OAuth2AccessToken.class.isAssignableFrom(token.getClass())) {
-			OAuth2AccessToken accessToken = (OAuth2AccessToken) token;
-			tokenClaims.tokenType(accessToken.getTokenType().getValue());
-		}
+ 	if (OAuth2AccessToken.class.isAssignableFrom(token.getClass())) {
+ 		OAuth2AccessToken accessToken = (OAuth2AccessToken) token;
+ 		tokenClaims.tokenType(accessToken.getTokenType().getValue());
+ 	}
 
-		return tokenClaims.build();
-	}
+ 	return tokenClaims.build();
+ }
 
 	private static Map<String, Object> convertClaimsIfNecessary(Map<String, Object> claims) {
 		Map<String, Object> convertedClaims = new HashMap<>(claims);
