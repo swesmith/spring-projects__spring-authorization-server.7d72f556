@@ -65,124 +65,123 @@ public final class OAuth2TokenExchangeAuthenticationConverter implements Authent
 
 	private static final Set<String> SUPPORTED_TOKEN_TYPES = Set.of(ACCESS_TOKEN_TYPE_VALUE, JWT_TOKEN_TYPE_VALUE);
 
-	@Nullable
-	@Override
-	public Authentication convert(HttpServletRequest request) {
-		MultiValueMap<String, String> parameters = OAuth2EndpointUtils.getFormParameters(request);
+ @Nullable
+ @Override
+ public Authentication convert(HttpServletRequest request) {
+ 	MultiValueMap<String, String> parameters = OAuth2EndpointUtils.getFormParameters(request);
 
-		// grant_type (REQUIRED)
-		String grantType = parameters.getFirst(OAuth2ParameterNames.GRANT_TYPE);
-		if (!AuthorizationGrantType.TOKEN_EXCHANGE.getValue().equals(grantType)) {
-			return null;
-		}
+ 	// grant_type (REQUIRED)
+ 	String grantType = parameters.getFirst(OAuth2ParameterNames.GRANT_TYPE);
+ 	if (!AuthorizationGrantType.TOKEN_EXCHANGE.getValue().equals(grantType)) {
+ 		return null;
+ 	}
 
-		Authentication clientPrincipal = SecurityContextHolder.getContext().getAuthentication();
+ 	Authentication clientPrincipal = SecurityContextHolder.getContext().getAuthentication();
 
-		// resource (OPTIONAL)
-		List<String> resources = parameters.getOrDefault(OAuth2ParameterNames.RESOURCE, Collections.emptyList());
-		if (!CollectionUtils.isEmpty(resources)) {
-			for (String resource : resources) {
-				if (!isValidUri(resource)) {
-					OAuth2EndpointUtils.throwError(OAuth2ErrorCodes.INVALID_REQUEST, OAuth2ParameterNames.RESOURCE,
-							OAuth2EndpointUtils.ACCESS_TOKEN_REQUEST_ERROR_URI);
-				}
-			}
-		}
+ 	// resource (OPTIONAL)
+ 	List<String> resources = parameters.getOrDefault(OAuth2ParameterNames.RESOURCE, Collections.emptyList());
+ 	if (!CollectionUtils.isEmpty(resources)) {
+ 		for (String resource : resources) {
+ 			if (!isValidUri(resource)) {
+ 				OAuth2EndpointUtils.throwError(OAuth2ErrorCodes.INVALID_REQUEST, OAuth2ParameterNames.RESOURCE,
+ 						OAuth2EndpointUtils.ACCESS_TOKEN_REQUEST_ERROR_URI);
+ 			}
+ 		}
+ 	}
 
-		// audience (OPTIONAL)
-		List<String> audiences = parameters.getOrDefault(OAuth2ParameterNames.AUDIENCE, Collections.emptyList());
+ 	// audience (OPTIONAL)
+ 	List<String> audiences = parameters.getOrDefault(OAuth2ParameterNames.AUDIENCE, Collections.emptyList());
 
-		// scope (OPTIONAL)
-		String scope = parameters.getFirst(OAuth2ParameterNames.SCOPE);
-		if (StringUtils.hasText(scope) && parameters.get(OAuth2ParameterNames.SCOPE).size() != 1) {
-			OAuth2EndpointUtils.throwError(OAuth2ErrorCodes.INVALID_REQUEST, OAuth2ParameterNames.SCOPE,
-					OAuth2EndpointUtils.ACCESS_TOKEN_REQUEST_ERROR_URI);
-		}
+ 	// scope (OPTIONAL)
+ 	String scope = parameters.getFirst(OAuth2ParameterNames.SCOPE);
+ 	if (StringUtils.hasText(scope) && parameters.get(OAuth2ParameterNames.SCOPE).size() != 1) {
+ 		OAuth2EndpointUtils.throwError(OAuth2ErrorCodes.INVALID_REQUEST, OAuth2ParameterNames.SCOPE,
+ 				OAuth2EndpointUtils.ACCESS_TOKEN_REQUEST_ERROR_URI);
+ 	}
 
-		Set<String> requestedScopes = null;
-		if (StringUtils.hasText(scope)) {
-			requestedScopes = new HashSet<>(Arrays.asList(StringUtils.delimitedListToStringArray(scope, " ")));
-		}
+ 	Set<String> requestedScopes = null;
+ 	if (StringUtils.hasText(scope)) {
+ 		requestedScopes = new HashSet<>(Arrays.asList(StringUtils.delimitedListToStringArray(scope, " ")));
+ 	}
 
-		// requested_token_type (OPTIONAL)
-		String requestedTokenType = parameters.getFirst(OAuth2ParameterNames.REQUESTED_TOKEN_TYPE);
-		if (StringUtils.hasText(requestedTokenType)) {
-			if (parameters.get(OAuth2ParameterNames.REQUESTED_TOKEN_TYPE).size() != 1) {
-				OAuth2EndpointUtils.throwError(OAuth2ErrorCodes.INVALID_REQUEST,
-						OAuth2ParameterNames.REQUESTED_TOKEN_TYPE, OAuth2EndpointUtils.ACCESS_TOKEN_REQUEST_ERROR_URI);
-			}
+ 	// requested_token_type (OPTIONAL)
+ 	String requestedTokenType = parameters.getFirst(OAuth2ParameterNames.REQUESTED_TOKEN_TYPE);
+ 	if (StringUtils.hasText(requestedTokenType)) {
+ 		if (parameters.get(OAuth2ParameterNames.REQUESTED_TOKEN_TYPE).size() != 1) {
+ 			OAuth2EndpointUtils.throwError(OAuth2ErrorCodes.INVALID_REQUEST,
+ 					OAuth2ParameterNames.REQUESTED_TOKEN_TYPE, OAuth2EndpointUtils.ACCESS_TOKEN_REQUEST_ERROR_URI);
+ 		}
 
-			validateTokenType(OAuth2ParameterNames.REQUESTED_TOKEN_TYPE, requestedTokenType);
-		}
-		else {
-			requestedTokenType = ACCESS_TOKEN_TYPE_VALUE;
-		}
+ 		validateTokenType(OAuth2ParameterNames.REQUESTED_TOKEN_TYPE, requestedTokenType);
+ 	}
+ 	else {
+ 		requestedTokenType = ACCESS_TOKEN_TYPE_VALUE;
+ 	}
 
-		// subject_token (REQUIRED)
-		String subjectToken = parameters.getFirst(OAuth2ParameterNames.SUBJECT_TOKEN);
-		if (!StringUtils.hasText(subjectToken) || parameters.get(OAuth2ParameterNames.SUBJECT_TOKEN).size() != 1) {
-			OAuth2EndpointUtils.throwError(OAuth2ErrorCodes.INVALID_REQUEST, OAuth2ParameterNames.SUBJECT_TOKEN,
-					OAuth2EndpointUtils.ACCESS_TOKEN_REQUEST_ERROR_URI);
-		}
+ 	// subject_token (REQUIRED)
+ 	String subjectToken = parameters.getFirst(OAuth2ParameterNames.SUBJECT_TOKEN);
+ 	if (!StringUtils.hasText(subjectToken) || parameters.get(OAuth2ParameterNames.SUBJECT_TOKEN).size() != 1) {
+ 		OAuth2EndpointUtils.throwError(OAuth2ErrorCodes.INVALID_REQUEST, OAuth2ParameterNames.SUBJECT_TOKEN,
+ 				OAuth2EndpointUtils.ACCESS_TOKEN_REQUEST_ERROR_URI);
+ 	}
 
-		// subject_token_type (REQUIRED)
-		String subjectTokenType = parameters.getFirst(OAuth2ParameterNames.SUBJECT_TOKEN_TYPE);
-		if (!StringUtils.hasText(subjectTokenType)
-				|| parameters.get(OAuth2ParameterNames.SUBJECT_TOKEN_TYPE).size() != 1) {
-			OAuth2EndpointUtils.throwError(OAuth2ErrorCodes.INVALID_REQUEST, OAuth2ParameterNames.SUBJECT_TOKEN_TYPE,
-					OAuth2EndpointUtils.ACCESS_TOKEN_REQUEST_ERROR_URI);
-		}
-		else {
-			validateTokenType(OAuth2ParameterNames.SUBJECT_TOKEN_TYPE, subjectTokenType);
-		}
+ 	// subject_token_type (REQUIRED)
+ 	String subjectTokenType = parameters.getFirst(OAuth2ParameterNames.SUBJECT_TOKEN_TYPE);
+ 	if (!StringUtils.hasText(subjectTokenType)
+ 			|| parameters.get(OAuth2ParameterNames.SUBJECT_TOKEN_TYPE).size() != 1) {
+ 		validateTokenType(OAuth2ParameterNames.SUBJECT_TOKEN_TYPE, subjectTokenType);
+ 	} else {
+ 		OAuth2EndpointUtils.throwError(OAuth2ErrorCodes.INVALID_REQUEST, OAuth2ParameterNames.SUBJECT_TOKEN_TYPE,
+ 				OAuth2EndpointUtils.ACCESS_TOKEN_REQUEST_ERROR_URI);
+ 	}
 
-		// actor_token (OPTIONAL, REQUIRED if actor_token_type is provided)
-		String actorToken = parameters.getFirst(OAuth2ParameterNames.ACTOR_TOKEN);
-		if (StringUtils.hasText(actorToken) && parameters.get(OAuth2ParameterNames.ACTOR_TOKEN).size() != 1) {
-			OAuth2EndpointUtils.throwError(OAuth2ErrorCodes.INVALID_REQUEST, OAuth2ParameterNames.ACTOR_TOKEN,
-					OAuth2EndpointUtils.ACCESS_TOKEN_REQUEST_ERROR_URI);
-		}
+ 	// actor_token (OPTIONAL, REQUIRED if actor_token_type is provided)
+ 	String actorToken = parameters.getFirst(OAuth2ParameterNames.ACTOR_TOKEN);
+ 	if (StringUtils.hasText(actorToken) && parameters.get(OAuth2ParameterNames.ACTOR_TOKEN).size() != 1) {
+ 		OAuth2EndpointUtils.throwError(OAuth2ErrorCodes.INVALID_REQUEST, OAuth2ParameterNames.ACTOR_TOKEN,
+ 				OAuth2EndpointUtils.ACCESS_TOKEN_REQUEST_ERROR_URI);
+ 	}
 
-		// actor_token_type (OPTIONAL, REQUIRED if actor_token is provided)
-		String actorTokenType = parameters.getFirst(OAuth2ParameterNames.ACTOR_TOKEN_TYPE);
-		if (StringUtils.hasText(actorTokenType)) {
-			if (parameters.get(OAuth2ParameterNames.ACTOR_TOKEN_TYPE).size() != 1) {
-				OAuth2EndpointUtils.throwError(OAuth2ErrorCodes.INVALID_REQUEST, OAuth2ParameterNames.ACTOR_TOKEN_TYPE,
-						OAuth2EndpointUtils.ACCESS_TOKEN_REQUEST_ERROR_URI);
-			}
+ 	// actor_token_type (OPTIONAL, REQUIRED if actor_token is provided)
+ 	String actorTokenType = parameters.getFirst(OAuth2ParameterNames.ACTOR_TOKEN_TYPE);
+ 	if (StringUtils.hasText(actorTokenType)) {
+ 		if (parameters.get(OAuth2ParameterNames.ACTOR_TOKEN_TYPE).size() != 1) {
+ 			OAuth2EndpointUtils.throwError(OAuth2ErrorCodes.INVALID_REQUEST, OAuth2ParameterNames.ACTOR_TOKEN_TYPE,
+ 					OAuth2EndpointUtils.ACCESS_TOKEN_REQUEST_ERROR_URI);
+ 		}
 
-			validateTokenType(OAuth2ParameterNames.ACTOR_TOKEN_TYPE, actorTokenType);
-		}
+ 		validateTokenType(OAuth2ParameterNames.ACTOR_TOKEN_TYPE, actorTokenType);
+ 	}
 
-		if (!StringUtils.hasText(actorToken) && StringUtils.hasText(actorTokenType)) {
-			OAuth2EndpointUtils.throwError(OAuth2ErrorCodes.INVALID_REQUEST, OAuth2ParameterNames.ACTOR_TOKEN,
-					OAuth2EndpointUtils.ACCESS_TOKEN_REQUEST_ERROR_URI);
-		}
-		else if (StringUtils.hasText(actorToken) && !StringUtils.hasText(actorTokenType)) {
-			OAuth2EndpointUtils.throwError(OAuth2ErrorCodes.INVALID_REQUEST, OAuth2ParameterNames.ACTOR_TOKEN_TYPE,
-					OAuth2EndpointUtils.ACCESS_TOKEN_REQUEST_ERROR_URI);
-		}
+ 	if (!StringUtils.hasText(actorToken) && StringUtils.hasText(actorTokenType)) {
+ 		OAuth2EndpointUtils.throwError(OAuth2ErrorCodes.INVALID_REQUEST, OAuth2ParameterNames.ACTOR_TOKEN,
+ 				OAuth2EndpointUtils.ACCESS_TOKEN_REQUEST_ERROR_URI);
+ 	}
+ 	else if (StringUtils.hasText(actorToken) && !StringUtils.hasText(actorTokenType)) {
+ 		OAuth2EndpointUtils.throwError(OAuth2ErrorCodes.INVALID_REQUEST, OAuth2ParameterNames.ACTOR_TOKEN_TYPE,
+ 				OAuth2EndpointUtils.ACCESS_TOKEN_REQUEST_ERROR_URI);
+ 	}
 
-		Map<String, Object> additionalParameters = new HashMap<>();
-		parameters.forEach((key, value) -> {
-			if (!key.equals(OAuth2ParameterNames.GRANT_TYPE) && !key.equals(OAuth2ParameterNames.RESOURCE)
-					&& !key.equals(OAuth2ParameterNames.AUDIENCE)
-					&& !key.equals(OAuth2ParameterNames.REQUESTED_TOKEN_TYPE)
-					&& !key.equals(OAuth2ParameterNames.SUBJECT_TOKEN)
-					&& !key.equals(OAuth2ParameterNames.SUBJECT_TOKEN_TYPE)
-					&& !key.equals(OAuth2ParameterNames.ACTOR_TOKEN)
-					&& !key.equals(OAuth2ParameterNames.ACTOR_TOKEN_TYPE) && !key.equals(OAuth2ParameterNames.SCOPE)) {
-				additionalParameters.put(key, (value.size() == 1) ? value.get(0) : value.toArray(new String[0]));
-			}
-		});
+ 	Map<String, Object> additionalParameters = new HashMap<>();
+ 	parameters.forEach((key, value) -> {
+ 		if (!key.equals(OAuth2ParameterNames.GRANT_TYPE) && !key.equals(OAuth2ParameterNames.RESOURCE)
+ 				&& !key.equals(OAuth2ParameterNames.AUDIENCE)
+ 				&& !key.equals(OAuth2ParameterNames.REQUESTED_TOKEN_TYPE)
+ 				&& !key.equals(OAuth2ParameterNames.SUBJECT_TOKEN)
+ 				&& !key.equals(OAuth2ParameterNames.SUBJECT_TOKEN_TYPE)
+ 				&& !key.equals(OAuth2ParameterNames.ACTOR_TOKEN)
+ 				&& !key.equals(OAuth2ParameterNames.ACTOR_TOKEN_TYPE) && !key.equals(OAuth2ParameterNames.SCOPE)) {
+ 			additionalParameters.put(key, (value.size() == 1) ? value.get(0) : value.toArray(new String[0]));
+ 		}
+ 	});
 
-		// Validate DPoP Proof HTTP Header (if available)
-		OAuth2EndpointUtils.validateAndAddDPoPParametersIfAvailable(request, additionalParameters);
+ 	// Validate DPoP Proof HTTP Header (if available)
+ 	OAuth2EndpointUtils.validateAndAddDPoPParametersIfAvailable(request, additionalParameters);
 
-		return new OAuth2TokenExchangeAuthenticationToken(requestedTokenType, subjectToken, subjectTokenType,
-				clientPrincipal, actorToken, actorTokenType, new LinkedHashSet<>(resources),
-				new LinkedHashSet<>(audiences), requestedScopes, additionalParameters);
-	}
+ 	return new OAuth2TokenExchangeAuthenticationToken(requestedTokenType, subjectToken, subjectTokenType,
+ 			clientPrincipal, actorToken, actorTokenType, new LinkedHashSet<>(resources),
+ 			new LinkedHashSet<>(audiences), requestedScopes, additionalParameters);
+ }
 
 	private static void validateTokenType(String parameterName, String tokenTypeValue) {
 		if (!SUPPORTED_TOKEN_TYPES.contains(tokenTypeValue)) {
