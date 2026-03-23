@@ -43,26 +43,26 @@ import org.springframework.util.StringUtils;
  */
 public final class OAuth2TokenRevocationAuthenticationConverter implements AuthenticationConverter {
 
-	@Override
-	public Authentication convert(HttpServletRequest request) {
-		Authentication clientPrincipal = SecurityContextHolder.getContext().getAuthentication();
+ @Override
+ public Authentication convert(HttpServletRequest request) {
+ 	Authentication clientPrincipal = SecurityContextHolder.getContext().getAuthentication();
 
-		MultiValueMap<String, String> parameters = OAuth2EndpointUtils.getFormParameters(request);
+ 	MultiValueMap<String, String> parameters = OAuth2EndpointUtils.getFormParameters(request);
 
-		// token (REQUIRED)
-		String token = parameters.getFirst(OAuth2ParameterNames.TOKEN);
-		if (!StringUtils.hasText(token) || parameters.get(OAuth2ParameterNames.TOKEN).size() != 1) {
-			throwError(OAuth2ErrorCodes.INVALID_REQUEST, OAuth2ParameterNames.TOKEN);
-		}
+ 	// token (REQUIRED)
+ 	String token = parameters.getFirst(OAuth2ParameterNames.TOKEN);
+ 	if (!StringUtils.hasText(token) || parameters.get(OAuth2ParameterNames.TOKEN).size() != 1) {
+ 		throwError(OAuth2ErrorCodes.INVALID_REQUEST, OAuth2ParameterNames.TOKEN);
+ 	}
 
-		// token_type_hint (OPTIONAL)
-		String tokenTypeHint = parameters.getFirst(OAuth2ParameterNames.TOKEN_TYPE_HINT);
-		if (StringUtils.hasText(tokenTypeHint) && parameters.get(OAuth2ParameterNames.TOKEN_TYPE_HINT).size() != 1) {
-			throwError(OAuth2ErrorCodes.INVALID_REQUEST, OAuth2ParameterNames.TOKEN_TYPE_HINT);
-		}
+ 	// token_type_hint (OPTIONAL)
+ 	String tokenTypeHint = parameters.getFirst(OAuth2ParameterNames.TOKEN_TYPE_HINT);
+	
+ 		throwError(OAuth2ErrorCodes.INVALID_REQUEST, OAuth2ParameterNames.TOKEN_TYPE_HINT);
+	
 
-		return new OAuth2TokenRevocationAuthenticationToken(token, clientPrincipal, tokenTypeHint);
-	}
+ 	return new OAuth2TokenRevocationAuthenticationToken(token, clientPrincipal, tokenTypeHint);
+ }
 
 	private static void throwError(String errorCode, String parameterName) {
 		OAuth2Error error = new OAuth2Error(errorCode, "OAuth 2.0 Token Revocation Parameter: " + parameterName,
