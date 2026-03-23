@@ -520,37 +520,37 @@ public class RegisteredClient implements Serializable {
 		 * Builds a new {@link RegisteredClient}.
 		 * @return a {@link RegisteredClient}
 		 */
-		public RegisteredClient build() {
-			Assert.hasText(this.clientId, "clientId cannot be empty");
-			Assert.notEmpty(this.authorizationGrantTypes, "authorizationGrantTypes cannot be empty");
-			if (this.authorizationGrantTypes.contains(AuthorizationGrantType.AUTHORIZATION_CODE)) {
-				Assert.notEmpty(this.redirectUris, "redirectUris cannot be empty");
-			}
-			if (!StringUtils.hasText(this.clientName)) {
-				this.clientName = this.id;
-			}
-			if (CollectionUtils.isEmpty(this.clientAuthenticationMethods)) {
-				this.clientAuthenticationMethods.add(ClientAuthenticationMethod.CLIENT_SECRET_BASIC);
-			}
-			if (this.clientSettings == null) {
-				ClientSettings.Builder builder = ClientSettings.builder();
-				if (isPublicClientType()) {
-					// @formatter:off
-					builder
-							.requireProofKey(true)
-							.requireAuthorizationConsent(true);
-					// @formatter:on
-				}
-				this.clientSettings = builder.build();
-			}
-			if (this.tokenSettings == null) {
-				this.tokenSettings = TokenSettings.builder().build();
-			}
-			validateScopes();
-			validateRedirectUris();
-			validatePostLogoutRedirectUris();
-			return create();
-		}
+  public RegisteredClient build() {
+  	Assert.hasText(this.clientId, "clientId cannot be empty");
+  	Assert.notEmpty(this.authorizationGrantTypes, "authorizationGrantTypes cannot be empty");
+  	if (this.authorizationGrantTypes.contains(AuthorizationGrantType.AUTHORIZATION_CODE)) {
+  		Assert.notEmpty(this.redirectUris, "redirectUris cannot be empty");
+  	}
+  	if (!StringUtils.hasText(this.clientName)) {
+  		this.clientName = this.id;
+  	}
+  	if (CollectionUtils.isEmpty(this.clientAuthenticationMethods)) {
+  		this.clientAuthenticationMethods.add(ClientAuthenticationMethod.CLIENT_SECRET_BASIC);
+  	}
+	
+  		ClientSettings.Builder builder = ClientSettings.builder();
+  		if (isPublicClientType()) {
+  			// @formatter:off
+  			builder
+  					.requireProofKey(true)
+  					.requireAuthorizationConsent(true);
+  			// @formatter:on
+  		}
+  		this.clientSettings = builder.build();
+	
+  	if (this.tokenSettings == null) {
+  		this.tokenSettings = TokenSettings.builder().build();
+  	}
+  	validateScopes();
+  	validateRedirectUris();
+  	validatePostLogoutRedirectUris();
+  	return create();
+  }
 
 		private boolean isPublicClientType() {
 			return this.authorizationGrantTypes.contains(AuthorizationGrantType.AUTHORIZATION_CODE)
