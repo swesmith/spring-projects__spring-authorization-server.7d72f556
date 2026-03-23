@@ -37,66 +37,66 @@ import org.springframework.web.util.UriComponentsBuilder;
 public final class RegisteredClientOidcClientRegistrationConverter
 		implements Converter<RegisteredClient, OidcClientRegistration> {
 
-	@Override
-	public OidcClientRegistration convert(RegisteredClient registeredClient) {
-		// @formatter:off
-		OidcClientRegistration.Builder builder = OidcClientRegistration.builder()
-				.clientId(registeredClient.getClientId())
-				.clientIdIssuedAt(registeredClient.getClientIdIssuedAt())
-				.clientName(registeredClient.getClientName());
+ @Override
+ public OidcClientRegistration convert(RegisteredClient registeredClient) {
+ 	// @formatter:off
+ 	OidcClientRegistration.Builder builder = OidcClientRegistration.builder()
+ 			.clientId(registeredClient.getClientId())
+ 			.clientIdIssuedAt(registeredClient.getClientIdIssuedAt())
+ 			.clientName(registeredClient.getClientName());
 
-		if (registeredClient.getClientSecret() != null) {
-			builder.clientSecret(registeredClient.getClientSecret());
-		}
+ 	if (registeredClient.getClientSecret() != null) {
+ 		builder.clientSecret(registeredClient.getClientSecret());
+ 	}
 
-		if (registeredClient.getClientSecretExpiresAt() != null) {
-			builder.clientSecretExpiresAt(registeredClient.getClientSecretExpiresAt());
-		}
+ 	if (registeredClient.getClientSecretExpiresAt() != null) {
+ 		builder.clientSecretExpiresAt(registeredClient.getClientSecretExpiresAt());
+ 	}
 
-		builder.redirectUris((redirectUris) ->
-				redirectUris.addAll(registeredClient.getRedirectUris()));
+ 	builder.redirectUris((redirectUris) ->
+ 			redirectUris.addAll(registeredClient.getRedirectUris()));
 
-		if (!CollectionUtils.isEmpty(registeredClient.getPostLogoutRedirectUris())) {
-			builder.postLogoutRedirectUris((postLogoutRedirectUris) ->
-					postLogoutRedirectUris.addAll(registeredClient.getPostLogoutRedirectUris()));
-		}
+ 	if (!CollectionUtils.isEmpty(registeredClient.getPostLogoutRedirectUris())) {
+ 		builder.postLogoutRedirectUris((postLogoutRedirectUris) ->
+ 				postLogoutRedirectUris.addAll(registeredClient.getPostLogoutRedirectUris()));
+ 	}
 
-		builder.grantTypes((grantTypes) ->
-				registeredClient.getAuthorizationGrantTypes().forEach((authorizationGrantType) ->
-						grantTypes.add(authorizationGrantType.getValue())));
+ 	builder.grantTypes((grantTypes) ->
+ 			registeredClient.getAuthorizationGrantTypes().forEach((authorizationGrantType) ->
+ 					grantTypes.add(authorizationGrantType.getValue())));
 
-		if (registeredClient.getAuthorizationGrantTypes().contains(AuthorizationGrantType.AUTHORIZATION_CODE)) {
-			builder.responseType(OAuth2AuthorizationResponseType.CODE.getValue());
-		}
+ 	if (registeredClient.getAuthorizationGrantTypes().contains(AuthorizationGrantType.AUTHORIZATION_CODE)) {
+ 		builder.responseType(OAuth2AuthorizationResponseType.CODE.getValue());
+ 	}
 
-		if (!CollectionUtils.isEmpty(registeredClient.getScopes())) {
-			builder.scopes((scopes) ->
-					scopes.addAll(registeredClient.getScopes()));
-		}
+ 	if (!CollectionUtils.isEmpty(registeredClient.getScopes())) {
+ 		builder.scopes((scopes) ->
+ 				scopes.addAll(registeredClient.getScopes()));
+ 	}
 
-		AuthorizationServerContext authorizationServerContext = AuthorizationServerContextHolder.getContext();
-		String registrationClientUri = UriComponentsBuilder.fromUriString(authorizationServerContext.getIssuer())
-				.path(authorizationServerContext.getAuthorizationServerSettings().getOidcClientRegistrationEndpoint())
-				.queryParam(OAuth2ParameterNames.CLIENT_ID, registeredClient.getClientId())
-				.toUriString();
+ 	AuthorizationServerContext authorizationServerContext = AuthorizationServerContextHolder.getContext();
+ 	String registrationClientUri = UriComponentsBuilder.fromUriString(authorizationServerContext.getIssuer())
+ 			.path(authorizationServerContext.getAuthorizationServerSettings().getOidcClientRegistrationEndpoint())
+ 			.queryParam(OAuth2ParameterNames.CLIENT_ID, registeredClient.getClientId())
+ 			.toUriString();
 
-		builder
-				.tokenEndpointAuthenticationMethod(registeredClient.getClientAuthenticationMethods().iterator().next().getValue())
-				.idTokenSignedResponseAlgorithm(registeredClient.getTokenSettings().getIdTokenSignatureAlgorithm().getName())
-				.registrationClientUrl(registrationClientUri);
+ 	builder
+ 			.tokenEndpointAuthenticationMethod(registeredClient.getClientAuthenticationMethods().iterator().next().getValue())
+ 			.idTokenSignedResponseAlgorithm(registeredClient.getTokenSettings().getIdTokenSignatureAlgorithm().getName())
+ 			.registrationClientUrl(registrationClientUri);
 
-		ClientSettings clientSettings = registeredClient.getClientSettings();
+ 	ClientSettings clientSettings = registeredClient.getClientSettings();
 
-		if (clientSettings.getJwkSetUrl() != null) {
-			builder.jwkSetUrl(clientSettings.getJwkSetUrl());
-		}
+	
+ 		builder.jwkSetUrl(clientSettings.getJwkSetUrl());
+	
 
-		if (clientSettings.getTokenEndpointAuthenticationSigningAlgorithm() != null) {
-			builder.tokenEndpointAuthenticationSigningAlgorithm(clientSettings.getTokenEndpointAuthenticationSigningAlgorithm().getName());
-		}
+ 	if (clientSettings.getTokenEndpointAuthenticationSigningAlgorithm() != null) {
+ 		builder.tokenEndpointAuthenticationSigningAlgorithm(clientSettings.getTokenEndpointAuthenticationSigningAlgorithm().getName());
+ 	}
 
-		return builder.build();
-		// @formatter:on
-	}
+ 	return builder.build();
+ 	// @formatter:on
+ }
 
 }
