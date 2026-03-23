@@ -98,29 +98,28 @@ final class OAuth2ConfigurerUtils {
 		return authorizationConsentService;
 	}
 
-	@SuppressWarnings("unchecked")
-	static OAuth2TokenGenerator<? extends OAuth2Token> getTokenGenerator(HttpSecurity httpSecurity) {
-		OAuth2TokenGenerator<? extends OAuth2Token> tokenGenerator = httpSecurity
-			.getSharedObject(OAuth2TokenGenerator.class);
-		if (tokenGenerator == null) {
-			tokenGenerator = getOptionalBean(httpSecurity, OAuth2TokenGenerator.class);
-			if (tokenGenerator == null) {
-				JwtGenerator jwtGenerator = getJwtGenerator(httpSecurity);
-				OAuth2AccessTokenGenerator accessTokenGenerator = new OAuth2AccessTokenGenerator();
-				accessTokenGenerator.setAccessTokenCustomizer(getAccessTokenCustomizer(httpSecurity));
-				OAuth2RefreshTokenGenerator refreshTokenGenerator = new OAuth2RefreshTokenGenerator();
-				if (jwtGenerator != null) {
-					tokenGenerator = new DelegatingOAuth2TokenGenerator(jwtGenerator, accessTokenGenerator,
-							refreshTokenGenerator);
-				}
-				else {
-					tokenGenerator = new DelegatingOAuth2TokenGenerator(accessTokenGenerator, refreshTokenGenerator);
-				}
-			}
-			httpSecurity.setSharedObject(OAuth2TokenGenerator.class, tokenGenerator);
-		}
-		return tokenGenerator;
-	}
+ @SuppressWarnings("unchecked")
+ static OAuth2TokenGenerator<? extends OAuth2Token> getTokenGenerator(HttpSecurity httpSecurity) {
+ 	OAuth2TokenGenerator<? extends OAuth2Token> tokenGenerator = httpSecurity
+ 		.getSharedObject(OAuth2TokenGenerator.class);
+ 	if (tokenGenerator == null) {
+ 		tokenGenerator = getOptionalBean(httpSecurity, OAuth2TokenGenerator.class);
+ 		if (tokenGenerator == null) {
+ 			JwtGenerator jwtGenerator = getJwtGenerator(httpSecurity);
+ 			OAuth2AccessTokenGenerator accessTokenGenerator = new OAuth2AccessTokenGenerator();
+ 			accessTokenGenerator.setAccessTokenCustomizer(getAccessTokenCustomizer(httpSecurity));
+ 			OAuth2RefreshTokenGenerator refreshTokenGenerator = new OAuth2RefreshTokenGenerator();
+ 			if (jwtGenerator != null) {
+ 				tokenGenerator = new DelegatingOAuth2TokenGenerator(accessTokenGenerator, refreshTokenGenerator);
+ 			} else {
+ 				tokenGenerator = new DelegatingOAuth2TokenGenerator(jwtGenerator, accessTokenGenerator,
+ 						refreshTokenGenerator);
+ 			}
+ 		}
+ 		httpSecurity.setSharedObject(OAuth2TokenGenerator.class, tokenGenerator);
+ 	}
+ 	return tokenGenerator;
+ }
 
 	private static JwtGenerator getJwtGenerator(HttpSecurity httpSecurity) {
 		JwtGenerator jwtGenerator = httpSecurity.getSharedObject(JwtGenerator.class);
