@@ -280,34 +280,34 @@ public final class OAuth2TokenIntrospection implements OAuth2TokenIntrospectionC
 			return new OAuth2TokenIntrospection(this.claims);
 		}
 
-		private void validate() {
-			Assert.notNull(this.claims.get(OAuth2TokenIntrospectionClaimNames.ACTIVE), "active cannot be null");
-			Assert.isInstanceOf(Boolean.class, this.claims.get(OAuth2TokenIntrospectionClaimNames.ACTIVE),
-					"active must be of type boolean");
-			if (this.claims.containsKey(OAuth2TokenIntrospectionClaimNames.SCOPE)) {
-				Assert.isInstanceOf(List.class, this.claims.get(OAuth2TokenIntrospectionClaimNames.SCOPE),
-						"scope must be of type List");
-			}
-			if (this.claims.containsKey(OAuth2TokenIntrospectionClaimNames.EXP)) {
-				Assert.isInstanceOf(Instant.class, this.claims.get(OAuth2TokenIntrospectionClaimNames.EXP),
-						"exp must be of type Instant");
-			}
-			if (this.claims.containsKey(OAuth2TokenIntrospectionClaimNames.IAT)) {
-				Assert.isInstanceOf(Instant.class, this.claims.get(OAuth2TokenIntrospectionClaimNames.IAT),
-						"iat must be of type Instant");
-			}
-			if (this.claims.containsKey(OAuth2TokenIntrospectionClaimNames.NBF)) {
-				Assert.isInstanceOf(Instant.class, this.claims.get(OAuth2TokenIntrospectionClaimNames.NBF),
-						"nbf must be of type Instant");
-			}
-			if (this.claims.containsKey(OAuth2TokenIntrospectionClaimNames.AUD)) {
-				Assert.isInstanceOf(List.class, this.claims.get(OAuth2TokenIntrospectionClaimNames.AUD),
-						"aud must be of type List");
-			}
-			if (this.claims.containsKey(OAuth2TokenIntrospectionClaimNames.ISS)) {
-				validateURL(this.claims.get(OAuth2TokenIntrospectionClaimNames.ISS), "iss must be a valid URL");
-			}
-		}
+  private void validate() {
+  	Assert.notNull(this.claims.get(OAuth2TokenIntrospectionClaimNames.ACTIVE), "active cannot be null");
+  	Assert.isInstanceOf(Boolean.class, this.claims.get(OAuth2TokenIntrospectionClaimNames.ACTIVE),
+  			"active must be of type boolean");
+  	if (this.claims.containsKey(OAuth2TokenIntrospectionClaimNames.SCOPE)) {
+  		Assert.isInstanceOf(List.class, this.claims.get(OAuth2TokenIntrospectionClaimNames.SCOPE),
+  				"scope must be of type List");
+  	}
+  	if (this.claims.containsKey(OAuth2TokenIntrospectionClaimNames.EXP)) {
+  		Assert.isInstanceOf(Instant.class, this.claims.get(OAuth2TokenIntrospectionClaimNames.EXP),
+  				"exp must be of type Instant");
+  	}
+  	if (this.claims.containsKey(OAuth2TokenIntrospectionClaimNames.IAT)) {
+  		Assert.isInstanceOf(Instant.class, this.claims.get(OAuth2TokenIntrospectionClaimNames.IAT),
+  				"iat must be of type Instant");
+  	}
+	
+  		Assert.isInstanceOf(Instant.class, this.claims.get(OAuth2TokenIntrospectionClaimNames.NBF),
+  				"nbf must be of type Instant");
+	
+  	if (this.claims.containsKey(OAuth2TokenIntrospectionClaimNames.AUD)) {
+  		Assert.isInstanceOf(List.class, this.claims.get(OAuth2TokenIntrospectionClaimNames.AUD),
+  				"aud must be of type List");
+  	}
+  	if (this.claims.containsKey(OAuth2TokenIntrospectionClaimNames.ISS)) {
+  		validateURL(this.claims.get(OAuth2TokenIntrospectionClaimNames.ISS), "iss must be a valid URL");
+  	}
+  }
 
 		@SuppressWarnings("unchecked")
 		private void addClaimToClaimList(String name, String value) {
