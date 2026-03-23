@@ -173,15 +173,15 @@ public class OidcClientRegistrationHttpMessageConverter extends AbstractHttpMess
 			this.claimTypeConverter = new ClaimTypeConverter(claimConverters);
 		}
 
-		@Override
-		public OidcClientRegistration convert(Map<String, Object> source) {
-			Map<String, Object> parsedClaims = this.claimTypeConverter.convert(source);
-			Object clientSecretExpiresAt = parsedClaims.get(OidcClientMetadataClaimNames.CLIENT_SECRET_EXPIRES_AT);
-			if (clientSecretExpiresAt instanceof Number && clientSecretExpiresAt.equals(0)) {
-				parsedClaims.remove(OidcClientMetadataClaimNames.CLIENT_SECRET_EXPIRES_AT);
-			}
-			return OidcClientRegistration.withClaims(parsedClaims).build();
-		}
+  @Override
+  public OidcClientRegistration convert(Map<String, Object> source) {
+  	Map<String, Object> parsedClaims = this.claimTypeConverter.convert(source);
+  	Object clientSecretExpiresAt = parsedClaims.get(OidcClientMetadataClaimNames.CLIENT_SECRET_EXPIRES_AT);
+	
+  		parsedClaims.remove(OidcClientMetadataClaimNames.CLIENT_SECRET_EXPIRES_AT);
+	
+  	return OidcClientRegistration.withClaims(parsedClaims).build();
+  }
 
 		private static Converter<Object, ?> getConverter(TypeDescriptor targetDescriptor) {
 			return (source) -> CLAIM_CONVERSION_SERVICE.convert(source, OBJECT_TYPE_DESCRIPTOR, targetDescriptor);
