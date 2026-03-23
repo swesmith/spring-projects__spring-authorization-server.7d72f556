@@ -182,32 +182,32 @@ public final class OidcLogoutEndpointConfigurer extends AbstractOAuth2Configurer
 				(authenticationProvider) -> httpSecurity.authenticationProvider(postProcess(authenticationProvider)));
 	}
 
-	@Override
-	void configure(HttpSecurity httpSecurity) {
-		AuthenticationManager authenticationManager = httpSecurity.getSharedObject(AuthenticationManager.class);
-		AuthorizationServerSettings authorizationServerSettings = OAuth2ConfigurerUtils
-			.getAuthorizationServerSettings(httpSecurity);
+ @Override
+ void configure(HttpSecurity httpSecurity) {
+ 	AuthenticationManager authenticationManager = httpSecurity.getSharedObject(AuthenticationManager.class);
+ 	AuthorizationServerSettings authorizationServerSettings = OAuth2ConfigurerUtils
+ 		.getAuthorizationServerSettings(httpSecurity);
 
-		String logoutEndpointUri = authorizationServerSettings.isMultipleIssuersAllowed()
-				? OAuth2ConfigurerUtils.withMultipleIssuersPattern(authorizationServerSettings.getOidcLogoutEndpoint())
-				: authorizationServerSettings.getOidcLogoutEndpoint();
-		OidcLogoutEndpointFilter oidcLogoutEndpointFilter = new OidcLogoutEndpointFilter(authenticationManager,
-				logoutEndpointUri);
-		List<AuthenticationConverter> authenticationConverters = createDefaultAuthenticationConverters();
-		if (!this.logoutRequestConverters.isEmpty()) {
-			authenticationConverters.addAll(0, this.logoutRequestConverters);
-		}
-		this.logoutRequestConvertersConsumer.accept(authenticationConverters);
-		oidcLogoutEndpointFilter
-			.setAuthenticationConverter(new DelegatingAuthenticationConverter(authenticationConverters));
-		if (this.logoutResponseHandler != null) {
-			oidcLogoutEndpointFilter.setAuthenticationSuccessHandler(this.logoutResponseHandler);
-		}
-		if (this.errorResponseHandler != null) {
-			oidcLogoutEndpointFilter.setAuthenticationFailureHandler(this.errorResponseHandler);
-		}
-		httpSecurity.addFilterBefore(postProcess(oidcLogoutEndpointFilter), LogoutFilter.class);
-	}
+ 	String logoutEndpointUri = authorizationServerSettings.isMultipleIssuersAllowed()
+ 			? OAuth2ConfigurerUtils.withMultipleIssuersPattern(authorizationServerSettings.getOidcLogoutEndpoint())
+ 			: authorizationServerSettings.getOidcLogoutEndpoint();
+ 	OidcLogoutEndpointFilter oidcLogoutEndpointFilter = new OidcLogoutEndpointFilter(authenticationManager,
+ 			logoutEndpointUri);
+ 	List<AuthenticationConverter> authenticationConverters = createDefaultAuthenticationConverters();
+ 	if (!this.logoutRequestConverters.isEmpty()) {
+ 		authenticationConverters.addAll(0, this.logoutRequestConverters);
+ 	}
+ 	this.logoutRequestConvertersConsumer.accept(authenticationConverters);
+ 	oidcLogoutEndpointFilter
+ 		.setAuthenticationConverter(new DelegatingAuthenticationConverter(authenticationConverters));
+	
+ 		oidcLogoutEndpointFilter.setAuthenticationSuccessHandler(this.logoutResponseHandler);
+	
+ 	if (this.errorResponseHandler != null) {
+ 		oidcLogoutEndpointFilter.setAuthenticationFailureHandler(this.errorResponseHandler);
+ 	}
+ 	httpSecurity.addFilterBefore(postProcess(oidcLogoutEndpointFilter), LogoutFilter.class);
+ }
 
 	@Override
 	RequestMatcher getRequestMatcher() {
