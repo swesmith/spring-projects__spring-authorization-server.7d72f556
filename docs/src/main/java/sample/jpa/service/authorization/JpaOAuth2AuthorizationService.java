@@ -263,20 +263,20 @@ public class JpaOAuth2AuthorizationService implements OAuth2AuthorizationService
 		return entity;
 	}
 
-	private void setTokenValues(
-			OAuth2Authorization.Token<?> token,
-			Consumer<String> tokenValueConsumer,
-			Consumer<Instant> issuedAtConsumer,
-			Consumer<Instant> expiresAtConsumer,
-			Consumer<String> metadataConsumer) {
-		if (token != null) {
-			OAuth2Token oAuth2Token = token.getToken();
-			tokenValueConsumer.accept(oAuth2Token.getTokenValue());
-			issuedAtConsumer.accept(oAuth2Token.getIssuedAt());
-			expiresAtConsumer.accept(oAuth2Token.getExpiresAt());
-			metadataConsumer.accept(writeMap(token.getMetadata()));
-		}
-	}
+ private void setTokenValues(
+ 		OAuth2Authorization.Token<?> token,
+ 		Consumer<String> tokenValueConsumer,
+ 		Consumer<Instant> issuedAtConsumer,
+ 		Consumer<Instant> expiresAtConsumer,
+ 		Consumer<String> metadataConsumer) {
+	
+ 		OAuth2Token oAuth2Token = token.getToken();
+ 		tokenValueConsumer.accept(oAuth2Token.getTokenValue());
+ 		issuedAtConsumer.accept(oAuth2Token.getIssuedAt());
+ 		expiresAtConsumer.accept(oAuth2Token.getExpiresAt());
+ 		metadataConsumer.accept(writeMap(token.getMetadata()));
+	
+ }
 
 	private Map<String, Object> parseMap(String data) {
 		try {
