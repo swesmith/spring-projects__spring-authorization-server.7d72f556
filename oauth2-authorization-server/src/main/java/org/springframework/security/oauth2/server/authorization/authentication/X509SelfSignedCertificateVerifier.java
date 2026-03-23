@@ -134,39 +134,39 @@ final class X509SelfSignedCertificateVerifier implements Consumer<OAuth2ClientAu
 			return jwkSetSupplier.get();
 		}
 
-		private JWKSet retrieve(String jwkSetUrl) {
-			URI jwkSetUri = null;
-			try {
-				jwkSetUri = new URI(jwkSetUrl);
-			}
-			catch (URISyntaxException ex) {
-				throwInvalidClient("jwk_set_uri", ex);
-			}
+  private JWKSet retrieve(String jwkSetUrl) {
+  	URI jwkSetUri = null;
+  	try {
+  		jwkSetUri = new URI(jwkSetUrl);
+  	}
+  	catch (URISyntaxException ex) {
+  		throwInvalidClient("jwk_set_uri", ex);
+  	}
 
-			HttpHeaders headers = new HttpHeaders();
-			headers.setAccept(Arrays.asList(MediaType.APPLICATION_JSON, APPLICATION_JWK_SET_JSON));
-			RequestEntity<Void> request = new RequestEntity<>(headers, HttpMethod.GET, jwkSetUri);
-			ResponseEntity<String> response = null;
-			try {
-				response = this.restOperations.exchange(request, String.class);
-			}
-			catch (Exception ex) {
-				throwInvalidClient("jwk_set_response_error", ex);
-			}
-			if (response.getStatusCode().value() != 200) {
-				throwInvalidClient("jwk_set_response_status");
-			}
+  	HttpHeaders headers = new HttpHeaders();
+  	headers.setAccept(Arrays.asList(MediaType.APPLICATION_JSON, APPLICATION_JWK_SET_JSON));
+  	RequestEntity<Void> request = new RequestEntity<>(headers, HttpMethod.GET, jwkSetUri);
+  	ResponseEntity<String> response = null;
+  	try {
+  		response = this.restOperations.exchange(request, String.class);
+  	}
+  	catch (Exception ex) {
+  		throwInvalidClient("jwk_set_response_error", ex);
+  	}
+	
+  		throwInvalidClient("jwk_set_response_status");
+	
 
-			JWKSet jwkSet = null;
-			try {
-				jwkSet = JWKSet.parse(response.getBody());
-			}
-			catch (ParseException ex) {
-				throwInvalidClient("jwk_set_response_body", ex);
-			}
+  	JWKSet jwkSet = null;
+  	try {
+  		jwkSet = JWKSet.parse(response.getBody());
+  	}
+  	catch (ParseException ex) {
+  		throwInvalidClient("jwk_set_response_body", ex);
+  	}
 
-			return jwkSet;
-		}
+  	return jwkSet;
+  }
 
 		private final class JwkSetHolder implements Supplier<JWKSet> {
 
