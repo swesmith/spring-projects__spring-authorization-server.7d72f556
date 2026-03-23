@@ -209,82 +209,81 @@ public final class OidcClientRegistrationAuthenticationProvider implements Authe
 		this.passwordEncoder = passwordEncoder;
 	}
 
-	private OidcClientRegistrationAuthenticationToken registerClient(
-			OidcClientRegistrationAuthenticationToken clientRegistrationAuthentication,
-			OAuth2Authorization authorization) {
+ private OidcClientRegistrationAuthenticationToken registerClient(
+ 		OidcClientRegistrationAuthenticationToken clientRegistrationAuthentication,
+ 		OAuth2Authorization authorization) {
 
-		if (!isValidRedirectUris(clientRegistrationAuthentication.getClientRegistration().getRedirectUris())) {
-			throwInvalidClientRegistration(OAuth2ErrorCodes.INVALID_REDIRECT_URI,
-					OidcClientMetadataClaimNames.REDIRECT_URIS);
-		}
+ 	if (!isValidRedirectUris(clientRegistrationAuthentication.getClientRegistration().getRedirectUris())) {
+ 		throwInvalidClientRegistration(OAuth2ErrorCodes.INVALID_REDIRECT_URI,
+ 				OidcClientMetadataClaimNames.REDIRECT_URIS);
+ 	}
 
-		if (!isValidRedirectUris(
-				clientRegistrationAuthentication.getClientRegistration().getPostLogoutRedirectUris())) {
-			throwInvalidClientRegistration("invalid_client_metadata",
-					OidcClientMetadataClaimNames.POST_LOGOUT_REDIRECT_URIS);
-		}
+ 	if (!isValidRedirectUris(
+ 			clientRegistrationAuthentication.getClientRegistration().getPostLogoutRedirectUris())) {
+ 		throwInvalidClientRegistration("invalid_client_metadata",
+ 				OidcClientMetadataClaimNames.POST_LOGOUT_REDIRECT_URIS);
+ 	}
 
-		if (!isValidTokenEndpointAuthenticationMethod(clientRegistrationAuthentication.getClientRegistration())) {
-			throwInvalidClientRegistration("invalid_client_metadata",
-					OidcClientMetadataClaimNames.TOKEN_ENDPOINT_AUTH_METHOD);
-		}
+ 	if (!isValidTokenEndpointAuthenticationMethod(clientRegistrationAuthentication.getClientRegistration())) {
+ 		throwInvalidClientRegistration("invalid_client_metadata",
+ 				OidcClientMetadataClaimNames.TOKEN_ENDPOINT_AUTH_METHOD);
+ 	}
 
-		if (this.logger.isTraceEnabled()) {
-			this.logger.trace("Validated client registration request parameters");
-		}
+ 	if (this.logger.isTraceEnabled()) {
+ 		this.logger.trace("Validated client registration request parameters");
+ 	}
 
-		RegisteredClient registeredClient = this.registeredClientConverter
-			.convert(clientRegistrationAuthentication.getClientRegistration());
+ 	RegisteredClient registeredClient = this.registeredClientConverter
+ 		.convert(clientRegistrationAuthentication.getClientRegistration());
 
-		if (StringUtils.hasText(registeredClient.getClientSecret())) {
-			// Encode the client secret
-			RegisteredClient updatedRegisteredClient = RegisteredClient.from(registeredClient)
-				.clientSecret(this.passwordEncoder.encode(registeredClient.getClientSecret()))
-				.build();
-			this.registeredClientRepository.save(updatedRegisteredClient);
-			if (ClientAuthenticationMethod.CLIENT_SECRET_JWT.getValue()
-				.equals(clientRegistrationAuthentication.getClientRegistration()
-					.getTokenEndpointAuthenticationMethod())) {
-				// gh-1344 Return the hashed client_secret
-				registeredClient = updatedRegisteredClient;
-			}
-		}
-		else {
-			this.registeredClientRepository.save(registeredClient);
-		}
+ 	if (StringUtils.hasText(registeredClient.getClientSecret())) {
+ 		this.registeredClientRepository.save(registeredClient);
+ 	} else {
+ 		// Encode the client secret
+ 		RegisteredClient updatedRegisteredClient = RegisteredClient.from(registeredClient)
+ 			.clientSecret(this.passwordEncoder.encode(registeredClient.getClientSecret()))
+ 			.build();
+ 		this.registeredClientRepository.save(updatedRegisteredClient);
+ 		if (ClientAuthenticationMethod.CLIENT_SECRET_JWT.getValue()
+ 			.equals(clientRegistrationAuthentication.getClientRegistration()
+ 				.getTokenEndpointAuthenticationMethod())) {
+ 			// gh-1344 Return the hashed client_secret
+ 			registeredClient = updatedRegisteredClient;
+ 		}
+ 	}
 
-		if (this.logger.isTraceEnabled()) {
-			this.logger.trace("Saved registered client");
-		}
+ 	if (this.logger.isTraceEnabled()) {
+ 		this.logger.trace("Saved registered client");
+ 	}
 
-		OAuth2Authorization registeredClientAuthorization = registerAccessToken(registeredClient);
+ 	OAuth2Authorization registeredClientAuthorization = registerAccessToken(registeredClient);
 
-		// Invalidate the "initial" access token as it can only be used once
-		OAuth2Authorization.Builder builder = OAuth2Authorization.from(authorization)
-			.invalidate(authorization.getAccessToken().getToken());
-		if (authorization.getRefreshToken() != null) {
-			builder.invalidate(authorization.getRefreshToken().getToken());
-		}
-		authorization = builder.build();
-		this.authorizationService.save(authorization);
+ 	// Invalidate the "initial" access token as it can only be used once
+ 	OAuth2Authorization.Builder builder = OAuth2Authorization.from(authorization)
+ 		.invalidate(authorization.getAccessToken().getToken());
+ 	if (authorization.getRefreshToken() != null) {
+ 		builder.invalidate(authorization.getRefreshToken().getToken());
+ 	}
+ 	authorization = builder.build();
+ 	this.authorizationService.save(authorization);
 
-		if (this.logger.isTraceEnabled()) {
-			this.logger.trace("Saved authorization with invalidated initial access token");
-		}
+ 	if (this.logger.isTraceEnabled()) {
+ 		this.logger.trace("Saved authorization with invalidated initial access token");
+ 	}
 
-		Map<String, Object> clientRegistrationClaims = this.clientRegistrationConverter.convert(registeredClient)
-			.getClaims();
-		OidcClientRegistration clientRegistration = OidcClientRegistration.withClaims(clientRegistrationClaims)
-			.registrationAccessToken(registeredClientAuthorization.getAccessToken().getToken().getTokenValue())
-			.build();
+ 	Map<String, Object> clientRegistrationClaims = this.clientRegistrationConverter.convert(registeredClient)
+ 		.getClaims();
+ 	OidcClientRegistration clientRegistration = OidcClientRegistration.withClaims(clientRegistrationClaims)
+ 		.registrationAccessToken(registeredClientAuthorization.getAccessToken().getToken().getTokenValue())
+ 		.build();
 
-		if (this.logger.isTraceEnabled()) {
-			this.logger.trace("Authenticated client registration request");
-		}
+ 	if (this.logger.isTraceEnabled()) {
+ 		this.logger.trace("Authenticated client registration request");
+ 	}
 
-		return new OidcClientRegistrationAuthenticationToken(
-				(Authentication) clientRegistrationAuthentication.getPrincipal(), clientRegistration);
-	}
+ 	return new OidcClientRegistrationAuthenticationToken(
+ 			(Authentication) clientRegistrationAuthentication.getPrincipal(), clientRegistration);
+ }
 
 	private OAuth2Authorization registerAccessToken(RegisteredClient registeredClient) {
 		OAuth2ClientAuthenticationToken clientPrincipal = new OAuth2ClientAuthenticationToken(registeredClient,
